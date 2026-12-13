@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Session status monitor",
+    "description": "Sends session and turn IDs, status, and optional project names and titles to the local monitor. Tracks running sessions and requests for input. Completion requires a successful turn and an empty queue. Excludes subagents and does not wake sessions."
+  }
+}

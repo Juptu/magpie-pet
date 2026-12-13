@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "local.magpie.pet",
+  "name": "Magpie Pet",
+  "version": "0.1.0",
+  "description": "向本机桌宠报告 PI 会话的运行状态。",
+  "author": "Magpie",
+  "main": "main.js",
+  "permissions": ["session.observe", "net.fetch"],
+  "net": { "domains": ["127.0.0.1"] },
+  "activationEvents": ["onStartup"],
+  "engines": { "piDesktop": ">=0.24.0" }
+}

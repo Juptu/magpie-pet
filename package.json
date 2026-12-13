@@ -1,0 +1,14 @@
+{
+  "name": "magpie-pet-prototype",
+  "version": "0.2.0",
+  "private": true,
+  "engines": {"node": ">=24.2"},
+  "scripts": {
+    "test": "node --test hub.test.mjs integration.test.mjs pets.test.mjs desktop.test.mjs pi/adapter.test.cjs dsh/adapter.test.mjs",
+    "pets": "node monitor.mjs --pets",
+    "pets:demo": "node monitor.mjs --pets --demo",
+    "demo": "node demo.mjs",
+    "build": "node build.mjs",
+    "start": "node monitor.mjs"
+  }
+}
