@@ -33,6 +33,7 @@ test('live signed snapshots reach the native window; resizing, interaction, disc
   assert.ok(empty.handle && empty.topmost && empty.transparent && empty.noActivate && empty.toolWindow);
   assert.equal(empty.taskbar,false);
   assert.equal(empty.count,5);
+  assert.ok(empty.lessVisible&&empty.moreVisible);
   assert.deepEqual(empty.apps,Array(5).fill(''));
   assert.deepEqual(empty.online,[]);
   const row=(id,state)=>({sessionId:id,turnId:'private-turn',project:'C:\\private-parent\\工作台',title:'测试 <样例> & A',state});
