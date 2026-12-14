@@ -7,8 +7,8 @@ const session = { id: 'main', header: { id: 'main', cwd: 'C:\\private\\demo\\' }
 const idle = { cursor: 40, active: true, running: false, pendingInput: [], queue: [] }
 
 function fixture(t, items = [], intervalMs = 0) {
-  const listeners = new Map(), sent = [], checks = []
-  const f = { state: { ...idle, running: true }, closed: 0, listeners, sent, checks }
+  const listeners = new Map(), sent = [], checks = [], removed = []
+  const f = { state: { ...idle, running: true }, closed: 0, listeners, sent, checks, removed }
   const ctx = {
     on(key, fn, { global }) {
       if (global) listeners.set(key, fn)
@@ -25,7 +25,7 @@ function fixture(t, items = [], intervalMs = 0) {
       },
     },
   }
-  const api = attach(ctx, { set: row => sent.push(row), async close() { f.closed++ } }, { intervalMs })
+  const api = attach(ctx, { set: row => sent.push(row), remove: id => removed.push(id), async close() { f.closed++ } }, { intervalMs })
   t.after(() => api.close())
   return Object.assign(f, api, {
     last: () => sent.at(-1),
@@ -131,6 +131,32 @@ test('next run clears green immediately and old turns cannot turn it back on', a
   f.end(1)
   await flush()
   assert.deepEqual(f.last(), { sessionId: 'main', turnId: '2', project: 'demo', state: 'running' })
+})
+
+test('removed sessions are deleted from the published snapshot and stop being polled', async t => {
+  const f = fixture(t)
+  f.start(4)
+  await flush()
+  assert.equal(f.last().state, 'running')
+  f.listeners.get('api-session/removed')('main')
+  assert.deepEqual(f.removed, ['main'])
+  const count = f.checks.length
+  await f.refresh()
+  assert.equal(f.checks.length, count)
+})
+
+test('a passive status read already in flight cannot republish a removed session', async t => {
+  const f = fixture(t)
+  const pending = Promise.withResolvers()
+  f.state = pending.promise
+  f.start(5)
+  await flush()
+  const count = f.sent.length
+  f.listeners.get('api-session/removed')('main')
+  pending.resolve(idle)
+  await flush()
+  assert.deepEqual(f.removed, ['main'])
+  assert.equal(f.sent.length, count)
 })
 
 test('a cold session with an unavailable queue stops polling without going green', async t => {

@@ -8,7 +8,7 @@ if not defined nodePath (
   goto :failed
 )
 pushd "%~dp0" || goto :failed
-"%nodePath%" monitor.mjs --pets --solo --magpie
+"%nodePath%" monitor.mjs --pets --solo
 set "rc=%errorlevel%"
 popd
 if not "%rc%"=="0" (

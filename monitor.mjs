@@ -53,7 +53,8 @@ async function main(){
   process.once('SIGINT',stop);
   process.once('SIGTERM',stop);
   if(pets){
-    console.log('轻点摸头，按住拖动，点 × 或在终端按 Ctrl+C 退出。');
+    console.log(solo?'轻点摸头，按住拖动，行尾 × 仅移除本轮状态。右键菜单或在终端按 Ctrl+C 退出。':
+      '轻点摸头，按住拖动，点 × 或在终端按 Ctrl+C 退出。');
     await monitor.done;
   }
 }

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="pet-key" content="__PET_KEY__">
+  <meta name="color-scheme" content="light dark">
+  <title>喜鹊桌宠</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+<main>
+  <header class="masthead">
+    <div>
+      <p class="eyebrow"><span class="brand-mark" aria-hidden="true"></span>喜鹊桌宠 <span class="version">0.5.0</span></p>
+      <h1>米粒在桌边，<br>进展看得见。</h1>
+    </div>
+    <p class="intro">在喜鹊里开关一只猫。真实任务状态和近期请求结果同时在场，各自的含义说清楚。</p>
+  </header>
+
+  <section class="companion" aria-label="桌宠控制">
+    <div class="cat-wrap"><div class="cat" role="img" aria-label="米粒，一只橘猫"></div></div>
+    <div class="control">
+      <p class="kicker">桌面伙伴</p>
+      <p id="state" role="status" aria-live="polite">正在连接…</p>
+      <p id="summary" class="muted">连接后可打开桌面浮窗。</p>
+      <div class="actions">
+        <button id="open" type="button" disabled>打开桌宠</button>
+        <button id="close" type="button" class="secondary" disabled>关闭桌宠</button>
+      </div>
+    </div>
+    <p class="margin-note" aria-hidden="true">米粒<br>不替你<br>回答问题</p>
+  </section>
+  <p id="error" role="alert" hidden></p>
+
+  <div class="dashboard">
+    <section class="card live-card" aria-labelledby="live-heading">
+      <div class="card-head">
+        <div><p class="kicker">宿主告诉你</p><h2 id="live-heading">真实任务状态</h2></div>
+        <span class="pill">轮次进程</span>
+      </div>
+      <div class="clients">
+        <div class="client" data-app="pi">
+          <div class="client-top"><span class="dot" id="pi-dot" aria-hidden="true"></span><span class="client-name">PI-Desktop</span></div>
+          <p id="pi-state">等待连接</p>
+        </div>
+        <div class="client" data-app="dsh">
+          <div class="client-top"><span class="dot" id="dsh-dot" aria-hidden="true"></span><span class="client-name">DeepSeek Harness</span></div>
+          <p id="dsh-state">等待连接</p>
+        </div>
+      </div>
+      <p class="card-note">只展示已安装并启用本机采集器的客户端。等待回答、等待授权会优先浮现在米粒上方。</p>
+    </section>
+
+    <section class="card gateway-card" aria-labelledby="gateway-heading">
+      <div class="card-head">
+        <div><p class="kicker">喜鹊告诉你</p><h2 id="gateway-heading">近期请求结果</h2></div>
+      </div>
+      <p class="metric"><span id="gateway-count">—</span><span class="unit">项请求记录</span></p>
+      <p class="muted">近 30 分钟，来自本机喜鹊用量记录。保留网关请求成功、失败、限流和中断的原始含义。</p>
+      <div class="notice"><strong>请求成功，不等于任务完成。</strong><span>这里不能说明是否在等你回答、等待授权，或整轮是否已经结束。</span></div>
+    </section>
+
+    <section class="card diagnostics-card" aria-labelledby="diagnostics-heading">
+      <div class="card-head">
+        <div><p class="kicker">运行监测与诊断</p><h2 id="diagnostics-heading">现在读到哪儿了</h2></div>
+      </div>
+      <dl class="diagnostics">
+        <div><dt>实时通道</dt><dd id="hub-state">正在读取…</dd></div>
+        <div><dt>当前显示</dt><dd id="display-count">—</dd></div>
+        <div><dt>喜鹊读取</dt><dd id="reading">—</dd></div>
+      </dl>
+      <p id="diagnostic-note" class="diagnostic-note" aria-live="polite"></p>
+      <p id="settings-error" class="setting-error" role="status" hidden></p>
+      <div class="pair-box">
+        <div><h3>沿用现有配对</h3><p>已安装的 PI、DSH 采集器可以继续用。选择原先的 <code>hub.json</code>，只在本机读取，密钥不会显示或进入插件包。</p></div>
+        <label class="secondary file-button" for="pair-file">选择配对文件</label>
+        <input id="pair-file" type="file" accept=".json,application/json" hidden>
+      </div>
+      <p id="pair-message" class="pair-message" role="status" aria-live="polite" hidden></p>
+    </section>
+
+    <section class="card setting-card" aria-labelledby="setting-heading">
+      <div class="card-head">
+        <div><p class="kicker">打开喜鹊时</p><h2 id="setting-heading">随喜鹊启动</h2></div>
+      </div>
+      <p class="muted">开启后，下次打开喜鹊会顺便叫米粒出来。手动关掉浮窗，本次不会自行重开。</p>
+      <button type="button" id="autostart" class="switch" role="switch" aria-checked="false" disabled>
+        <span class="track" aria-hidden="true"><span class="knob"></span></span>
+        <span id="auto-label">已关闭</span>
+      </button>
+      <p class="fine-print">默认关闭。你的选择会保存在这台电脑上，停用插件不会清掉它。</p>
+    </section>
+  </div>
+
+  <footer>
+    <span>按住米粒拖动，轻点摸头。任务行末尾的 × 只移除本轮显示，原会话和任务不受影响。</span>
+    <span>位置与启动选择只保存在本机。关闭浮窗会暂停读取，停用插件会关闭桌宠。</span>
+  </footer>
+</main>
+</body>
+</html>

@@ -16,10 +16,12 @@ using System.Windows.Threading;
 
 public sealed class PetWindow : Window {
     public class Slot { public string app, state, title, project; }
-    public class SoloLine { public string app, state, title; }
+    public class SoloLine { public string app, state, title, dismissId; }
+    public class Placement { public double anchorX, bottom; }
     public class Frame {
         public Slot[] slots;
         public SoloLine[] soloLines;
+        public Placement placement;
         public string[] online;
         public bool demo, paused, solo;
         public int more, step, total, page, pages, totalRows;
@@ -52,6 +54,14 @@ public sealed class PetWindow : Window {
     readonly Grid soloPanel = new Grid();
     readonly StackPanel soloRows = new StackPanel();
     readonly Border soloBubble = new Border();
+    readonly Border basePlate = new Border();
+    readonly Border footerPlate = new Border();
+    readonly Grid bar = new Grid();
+    readonly Border rule = new Border();
+    readonly ContextMenu petMenu = new ContextMenu();
+    readonly Dictionary<string,MenuItem> menuActions = new Dictionary<string,MenuItem>();
+    readonly TextBlock soloCue = Label(12,Ink);
+    readonly Border soloBadge = new Border();
     readonly Polygon soloTail = new Polygon();
     readonly Image soloPicture = new Image();
     readonly TextBlock soloHeart = Label(21,"#BD254B"), soloEmpty = Label(13,Ink);
@@ -65,6 +75,7 @@ public sealed class PetWindow : Window {
     readonly Ellipse[] lights = new Ellipse[5];
     readonly TextBlock[] soloApps = new TextBlock[5], soloTitles = new TextBlock[5], soloStates = new TextBlock[5];
     readonly Ellipse[] soloLights = new Ellipse[5];
+    readonly Button[] dismissButtons = new Button[5];
     readonly string[] soloLightColors = new string[5];
     readonly int[] affection = new int[5];
     readonly DispatcherTimer motion = new DispatcherTimer();
@@ -74,7 +85,7 @@ public sealed class PetWindow : Window {
     Frame frame;
     IntPtr handle;
     int tick, pressed = -1;
-    bool dragging;
+    bool dragging, collapsed;
     Point start, origin;
 
     static Brush Paint(string color) {
@@ -101,12 +112,36 @@ public sealed class PetWindow : Window {
     }
     void Command(string action) {
         if(action=="exit")Close();
+        else if(action=="toggleList"&&frame!=null&&frame.solo){
+            collapsed=!collapsed;
+            ShowFrame(frame,true);
+        }
+        else if(action=="resetPosition"){
+            Position(SystemParameters.WorkArea.Right-Width-16,SystemParameters.WorkArea.Bottom-Height-16);
+            SendPosition();
+        }
         else {
             if(frame!=null&&frame.solo&&action=="less")action="previous";
             else if(frame!=null&&frame.solo&&action=="more")action="forward";
             Send(new {action=action});
         }
     }
+    void MenuAction(string action,string title){
+        var item=new MenuItem {Header=title};
+        item.Click+=delegate {petMenu.IsOpen=false;Command(action);};
+        menuActions.Add(action,item);petMenu.Items.Add(item);
+    }
+    void OpenMenu(){
+        if(frame==null)return;
+        menuActions["toggleList"].Header=collapsed?"展开任务列表":"收起任务列表";
+        menuActions["toggleList"].Visibility=frame.solo?Visibility.Visible:Visibility.Collapsed;
+        menuActions["previous"].IsEnabled=frame.solo&&frame.page>0;
+        menuActions["forward"].IsEnabled=frame.solo&&frame.page+1<frame.pages;
+        petMenu.PlacementTarget=this;
+        petMenu.Placement=System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+        petMenu.IsOpen=true;
+    }
+    void SendPosition(){Send(new {action="position",anchorX=Left+Width/2,bottom=Top+Height});}
     void AddCat(int i) {
         Grid column = new Grid {Width=120, Cursor=Cursors.Hand, Background=Brushes.Transparent};
         Rows(column,32,98,26);
@@ -139,24 +174,31 @@ public sealed class PetWindow : Window {
     void AddSoloPanel() {
         Rows(soloPanel,130,7,81);
         soloPanel.Visibility=Visibility.Collapsed;
-        soloBubble.Width=648;soloBubble.Height=124;soloBubble.HorizontalAlignment=HorizontalAlignment.Center;
-        soloBubble.VerticalAlignment=VerticalAlignment.Top;soloBubble.Padding=new Thickness(12,7,12,7);
+        soloBubble.HorizontalAlignment=HorizontalAlignment.Center;
+        soloBubble.VerticalAlignment=VerticalAlignment.Top;soloBubble.Padding=new Thickness(10,7,10,7);
         soloBubble.CornerRadius=new CornerRadius(12);soloBubble.Background=Paint("#F7F9F7");
         soloBubble.BorderBrush=Paint("#ABC6BE");soloBubble.BorderThickness=new Thickness(1);
         soloRows.Orientation=Orientation.Vertical;
         for(int i=0;i<5;i++){
             Grid row=new Grid {Height=21};
             ToolTipService.SetInitialShowDelay(row,300);ToolTipService.SetShowDuration(row,30000);
-            row.ColumnDefinitions.Add(new ColumnDefinition {Width=new GridLength(70)});
+            row.ColumnDefinitions.Add(new ColumnDefinition {Width=GridLength.Auto});
             row.ColumnDefinitions.Add(new ColumnDefinition {Width=new GridLength(1,GridUnitType.Star)});
-            row.ColumnDefinitions.Add(new ColumnDefinition {Width=new GridLength(112)});
+            row.ColumnDefinitions.Add(new ColumnDefinition {Width=GridLength.Auto});
             soloApps[i]=Label(12,Teal);soloApps[i].TextAlignment=TextAlignment.Left;
+            soloApps[i].Margin=new Thickness(0,0,12,0);
             soloTitles[i]=Label(12,Ink);soloTitles[i].TextAlignment=TextAlignment.Left;
             soloTitles[i].TextTrimming=TextTrimming.CharacterEllipsis;
-            StackPanel state=Row();state.HorizontalAlignment=HorizontalAlignment.Right;
+            StackPanel state=Row();state.HorizontalAlignment=HorizontalAlignment.Right;state.Margin=new Thickness(12,0,0,0);
             soloLights[i]=new Ellipse {Width=8,Height=8,Margin=new Thickness(0,0,6,0),VerticalAlignment=VerticalAlignment.Center};
             soloStates[i]=Label(12,Ink);soloStates[i].TextAlignment=TextAlignment.Left;
             state.Children.Add(soloLights[i]);state.Children.Add(soloStates[i]);
+            var dismiss=new Button {Content="×",Width=20,Height=20,Margin=new Thickness(4,0,0,0),
+                Foreground=Paint("#526C68"),FontSize=14,Cursor=Cursors.Hand,BorderThickness=new Thickness(0),
+                Background=Brushes.Transparent,Focusable=false,Padding=new Thickness(0),
+                ToolTip="从桌宠移除本轮状态，保留原会话"};
+            dismiss.Click+=delegate {Send(new {action="dismiss",dismissId=dismiss.Tag});};
+            dismissButtons[i]=dismiss;state.Children.Add(dismiss);
             Grid.SetColumn(soloTitles[i],1);Grid.SetColumn(state,2);
             row.Children.Add(soloApps[i]);row.Children.Add(soloTitles[i]);row.Children.Add(state);
             soloRows.Children.Add(row);
@@ -173,6 +215,10 @@ public sealed class PetWindow : Window {
         soloHeart.Text="♥";soloHeart.HorizontalAlignment=HorizontalAlignment.Right;
         soloHeart.VerticalAlignment=VerticalAlignment.Top;soloHeart.Visibility=Visibility.Hidden;
         pet.Children.Add(soloPicture);pet.Children.Add(soloHeart);
+        soloBadge.Child=soloCue;soloBadge.Width=20;soloBadge.Height=20;
+        soloBadge.CornerRadius=new CornerRadius(10);soloBadge.HorizontalAlignment=HorizontalAlignment.Right;
+        soloBadge.VerticalAlignment=VerticalAlignment.Top;soloBadge.Margin=new Thickness(0,5,0,0);
+        soloBadge.IsHitTestVisible=false;pet.Children.Add(soloBadge);
         soloPicture.MouseLeftButtonDown += delegate(object sender,MouseButtonEventArgs e){Press(e,0);};
         Attach(soloPanel,pet,2);
     }
@@ -192,15 +238,15 @@ public sealed class PetWindow : Window {
         }
         Content=root; Height=194; Width=616;
         Rows(root,156,38);
-        var basePlate = new Border {Height=67, Background=Paint("#F7F9F7"), CornerRadius=new CornerRadius(14),
-            BorderBrush=Paint("#ABC6BE"), BorderThickness=new Thickness(1), VerticalAlignment=VerticalAlignment.Bottom};
+        basePlate.Height=67;basePlate.Background=Paint("#F7F9F7");basePlate.CornerRadius=new CornerRadius(14);
+        basePlate.BorderBrush=Paint("#ABC6BE");basePlate.BorderThickness=new Thickness(1);basePlate.VerticalAlignment=VerticalAlignment.Bottom;
         Grid.SetRowSpan(basePlate,2); Attach(root,basePlate,0);
         cats.HorizontalAlignment=HorizontalAlignment.Center;
         for(int i=0;i<5;i++)AddCat(i);
         Attach(root,cats,0);
         AddSoloPanel();Attach(root,soloPanel,0);
-        Grid bar = new Grid {Margin=new Thickness(10,0,6,2),Background=Brushes.Transparent};
-        var rule = new Border {Background=Paint("#D4E4DE"),Height=1,VerticalAlignment=VerticalAlignment.Top};
+        bar.Margin=new Thickness(10,0,6,2);bar.Background=Brushes.Transparent;
+        rule.Background=Paint("#D4E4DE");rule.Height=1;rule.VerticalAlignment=VerticalAlignment.Top;
         bar.Children.Add(rule);
         summary.HorizontalAlignment=HorizontalAlignment.Left; summary.Cursor=Cursors.SizeAll;
         mode.Margin=new Thickness(3,0,9,0); overflow.Margin=new Thickness(8,0,0,0);
@@ -208,12 +254,19 @@ public sealed class PetWindow : Window {
         controls.HorizontalAlignment=HorizontalAlignment.Right;
         Tool("pause","\uE769","暂停演示"); Tool("next","\uE893","下一个场景");
         Tool("less","\uE738","减少一只猫"); Tool("more","\uE710","增加一只猫");
+        Tool("toggleList","\uE70E","收起任务列表，也可双击猫咪");
         Tool("exit","\uE8BB","退出桌宠并关闭本机监视器");
-        bar.Children.Add(summary);bar.Children.Add(controls); Attach(root,bar,1);
+        bar.Children.Add(summary);bar.Children.Add(controls);
+        footerPlate.Child=bar;Attach(root,footerPlate,1);
         bar.MouseLeftButtonDown += delegate(object sender,MouseButtonEventArgs e){Press(e,-1);};
         MouseMove += Drag; MouseLeftButtonUp += Release;
         LostMouseCapture += delegate {pressed=-1;dragging=false;};
-        MouseRightButtonUp += delegate {Close();};
+        MenuAction("toggleList","收起任务列表");
+        MenuAction("previous","上一页");MenuAction("forward","下一页");
+        MenuAction("resetPosition","回到右下角");
+        petMenu.Items.Add(new Separator());MenuAction("exit","退出桌宠");
+        if(!String.IsNullOrEmpty(evidence))petMenu.Opacity=0;
+        MouseRightButtonUp += delegate(object sender,MouseButtonEventArgs e){OpenMenu();e.Handled=true;};
         SourceInitialized += delegate {
             handle = new WindowInteropHelper(this).Handle;
             SetWindowLong(handle,ExStyle,GetWindowLong(handle,ExStyle)|NoActivate|ToolWindow);
@@ -238,6 +291,7 @@ public sealed class PetWindow : Window {
         Top=Math.Max(area.Top,Math.Min(y,area.Bottom-Height));
     }
     void Press(MouseButtonEventArgs e,int index) {
+        if(e.ClickCount==2&&frame!=null&&frame.solo&&index>=0){Command("toggleList");e.Handled=true;return;}
         start=PointToScreen(e.GetPosition(this));origin=new Point(Left,Top);
         pressed=index;dragging=false;CaptureMouse();e.Handled=true;
     }
@@ -251,6 +305,7 @@ public sealed class PetWindow : Window {
     void Release(object sender,MouseButtonEventArgs e) {
         if(!IsMouseCaptured)return;
         if(!dragging&&pressed>=0)Pet(pressed);
+        if(dragging)SendPosition();
         ReleaseMouseCapture();
     }
     void Pet(int index) {affection[index]=7; Animate();}
@@ -262,7 +317,19 @@ public sealed class PetWindow : Window {
             bool rest=slot==null||slot.state=="stopped"||slot.state=="unknown";
             bool happy=affection[i]>0;
             int pose=happy?1:walking?2+phase%2:phase==0?1:rest&&phase>12?4:0;
-            if(frame.solo){soloPicture.Source=art[0,pose];soloHeart.Visibility=happy?Visibility.Visible:Visibility.Hidden;}
+            if(frame.solo){
+                string state=slot==null?"idle":slot.state;
+                pose=happy?1:state=="completed"||state=="httpOk"?1:
+                    state=="failed"||state=="httpError"||state=="stopped"?4:
+                    walking?2+(phase<5?1:0):rest&&phase>12?4:phase<2?1:0;
+                soloPicture.Source=art[0,pose];soloHeart.Visibility=happy?Visibility.Visible:Visibility.Hidden;
+                soloCue.Text=state=="question"||state=="approval"?"?":state=="failed"||state=="httpError"?"!":
+                    state=="completed"||state=="httpOk"?"✓":walking?"…":"";
+                soloBadge.Visibility=soloCue.Text.Length>0&&!happy?Visibility.Visible:Visibility.Hidden;
+                string[] palette=status.ContainsKey(state)?status[state]:status["unknown"];
+                soloBadge.Background=Paint(palette[2]);soloCue.Foreground=Paint(palette[1]);
+                soloPicture.RenderTransform=new TranslateTransform(0,walking?Math.Sin(phase*Math.PI/16)*0.8:0);
+            }
             else {pictures[i].Source=art[i,pose];hearts[i].Visibility=happy?Visibility.Visible:Visibility.Hidden;}
             if(happy)affection[i]--;
         }
@@ -296,6 +363,11 @@ public sealed class PetWindow : Window {
         for(int i=0;i<5;i++){
             Grid row=(Grid)soloRows.Children[i];bool visible=i<lines.Length;
             row.Visibility=visible?Visibility.Visible:Visibility.Collapsed;
+            Button dismiss=dismissButtons[i];
+            string token=visible?lines[i].dismissId:null;
+            if(dismiss.IsMouseCaptured&&(string)dismiss.Tag!=token)dismiss.ReleaseMouseCapture();
+            dismiss.Tag=token;
+            dismiss.Visibility=String.IsNullOrEmpty(token)?Visibility.Collapsed:Visibility.Visible;
             if(!visible)continue;
             SoloLine line=lines[i];string state=line.state??"unknown";
             soloApps[i].Text=SoloApp(line.app);
@@ -305,34 +377,80 @@ public sealed class PetWindow : Window {
             row.ToolTip=soloApps[i].Text+" · "+soloTitles[i].Text+" · "+soloStates[i].Text;
         }
     }
-    void ShowFrame(Frame update) {
+    void ShowFrame(Frame update,bool userAction=false) {
+        bool first=frame==null;
+        frame=update;
         int count=update.slots.Length;
         bool local=update.magpie!=null;
-        double width=update.solo?Math.Min(460,Math.Max(360,SystemParameters.WorkArea.Width-32)):
-            Math.Max(local?380:update.demo?338:310,16+120*count);
         int soloCount=(update.soloLines??new SoloLine[0]).Length;
+        double width;
+        if(update.solo){
+            ShowSoloLines();
+            double titleWidth=0,appWidth=0,stateWidth=0;
+            for(int i=0;i<soloCount;i++){
+                foreach(TextBlock text in new[]{soloApps[i],soloTitles[i],soloStates[i]})
+                    text.Measure(new Size(Double.PositiveInfinity,Double.PositiveInfinity));
+                titleWidth=Math.Max(titleWidth,soloTitles[i].DesiredSize.Width+8);
+                appWidth=Math.Max(appWidth,soloApps[i].DesiredSize.Width);
+                var statusRow=(StackPanel)soloStates[i].Parent;
+                statusRow.Measure(new Size(Double.PositiveInfinity,Double.PositiveInfinity));
+                stateWidth=Math.Max(stateWidth,statusRow.DesiredSize.Width);
+            }
+            for(int i=0;i<5;i++){
+                Grid row=(Grid)soloRows.Children[i];
+                row.ColumnDefinitions[0].Width=new GridLength(appWidth);
+                row.ColumnDefinitions[2].Width=new GridLength(stateWidth);
+            }
+            soloEmpty.Measure(new Size(Double.PositiveInfinity,Double.PositiveInfinity));
+            double screenLimit=Math.Max(1,SystemParameters.WorkArea.Width-32);
+            double maximum=Math.Min(460,screenLimit),minimum=Math.Min(180,maximum);
+            double requested=54+(soloCount>0?titleWidth+appWidth+stateWidth:soloEmpty.DesiredSize.Width);
+            width=Math.Min(maximum,Math.Max(minimum,Math.Ceiling(requested)));
+            if(collapsed)width=Math.Min(104,screenLimit);
+        }else width=Math.Max(local?380:update.demo?338:310,16+120*count);
         double bubbleHeight=update.solo?Math.Max(44,soloCount*21+16):124;
-        double height=update.solo?bubbleHeight+126:194;
-        if(frame==null||Width!=width||Height!=height) {
-            double right=frame==null?SystemParameters.WorkArea.Right-16:Left+Width;
-            double bottom=frame==null?SystemParameters.WorkArea.Bottom-16:Top+Height;
-            Width=width;Height=height;root.RowDefinitions[0].Height=new GridLength(height-38);
-            soloPanel.RowDefinitions[0].Height=new GridLength(bubbleHeight);
-            soloBubble.Width=Math.Max(328,width-32);soloBubble.Height=bubbleHeight;
-            Position(right-width,bottom-height);
+        double footer=update.solo?(collapsed?0:26):38;
+        double height=update.solo?(collapsed?89:bubbleHeight+114):194;
+        if(first||Width!=width||Height!=height) {
+            double center=first?SystemParameters.WorkArea.Right-16-width/2:Left+Width/2;
+            double bottom=first?SystemParameters.WorkArea.Bottom-16:Top+Height;
+            if(first&&update.placement!=null){center=update.placement.anchorX;bottom=update.placement.bottom;}
+            Width=width;Height=height;root.RowDefinitions[0].Height=new GridLength(height-footer);
+            root.RowDefinitions[1].Height=new GridLength(footer);
+            soloPanel.RowDefinitions[0].Height=new GridLength(collapsed?0:bubbleHeight);
+            soloPanel.RowDefinitions[1].Height=new GridLength(collapsed?0:7);
+            soloBubble.Width=Math.Max(1,width-32);soloBubble.Height=bubbleHeight;
+            Position(center-width/2,bottom-height);
         }
-        frame=update;
+        basePlate.Visibility=frame.solo?Visibility.Collapsed:Visibility.Visible;
+        rule.Visibility=frame.solo?Visibility.Collapsed:Visibility.Visible;
+        bar.Visibility=frame.solo&&collapsed?Visibility.Collapsed:Visibility.Visible;
+        footerPlate.Visibility=bar.Visibility;
+        footerPlate.Width=frame.solo?Math.Min(width-16,220):Double.NaN;
+        footerPlate.Height=frame.solo?24:Double.NaN;
+        footerPlate.HorizontalAlignment=frame.solo?HorizontalAlignment.Center:HorizontalAlignment.Stretch;
+        footerPlate.VerticalAlignment=VerticalAlignment.Center;
+        footerPlate.CornerRadius=new CornerRadius(frame.solo?12:0);
+        footerPlate.Background=frame.solo?Paint("#F7F9F7"):Brushes.Transparent;
+        footerPlate.BorderBrush=Paint("#ABC6BE");footerPlate.BorderThickness=new Thickness(frame.solo?1:0);
+        bar.Margin=frame.solo?new Thickness(6,0,4,0):new Thickness(10,0,6,2);
+        soloBubble.Visibility=soloTail.Visibility=collapsed?Visibility.Collapsed:Visibility.Visible;
         cats.Visibility=frame.solo?Visibility.Collapsed:Visibility.Visible;
         soloPanel.Visibility=frame.solo?Visibility.Visible:Visibility.Collapsed;
         mode.Text=frame.solo?"单猫汇总":local ? "本地喜鹊" : frame.demo ? "演示  "+frame.step+"/"+frame.total : "实时";
         mode.ToolTip=local ? "显示喜鹊记录的最近一次请求结果。整轮任务进度请在原应用查看。" : null;
-        if(frame.solo)detail.Text=frame.demo?(frame.paused?"已暂停":scenes[frame.step-1]):(frame.page+1)+" / "+frame.pages+" 页";
+        if(frame.solo)detail.Text=frame.demo?(frame.paused?"已暂停":scenes[frame.step-1]):frame.totalRows+" 项"+
+            (frame.pages>1?" · "+(frame.page+1)+"/"+frame.pages:"");
         else if(local)detail.Text=frame.magpie;
         else if(frame.demo)detail.Text=frame.paused?"已暂停":scenes[frame.step-1];
         else detail.Text="PI "+(Array.IndexOf(frame.online,"pi")<0?"未连":"在线")+
             "   DSH "+(Array.IndexOf(frame.online,"dsh")<0?"未连":"在线");
         detail.ToolTip=local ? "每次查询后间隔 15 秒刷新。读取失败时请检查喜鹊命令行是否在 PATH 中。" : null;
         overflow.Text=frame.solo?"共 "+frame.totalRows+" 项":frame.more==0?"":"另 "+frame.more+" 项";
+        mode.Visibility=overflow.Visibility=frame.solo?Visibility.Collapsed:Visibility.Visible;
+        detail.FontSize=frame.solo?11:12;
+        if(frame.solo&&!local)detail.ToolTip="PI "+(Array.IndexOf(frame.online,"pi")<0?"未连":"在线")+
+            " · DSH "+(Array.IndexOf(frame.online,"dsh")<0?"未连":"在线")+" · 右键打开菜单";
         overflow.ToolTip=local ? "未显示的会话数，按最近请求时间选取" : "未显示的会话数，优先显示等待、失败和工作中的会话";
         buttons["pause"].Visibility=frame.demo?Visibility.Visible:Visibility.Collapsed;
         buttons["next"].Visibility=frame.demo?Visibility.Visible:Visibility.Collapsed;
@@ -346,7 +464,25 @@ public sealed class PetWindow : Window {
         buttons["less"].FontFamily=buttons["more"].FontFamily=new FontFamily(frame.solo?"Microsoft YaHei UI":"Segoe MDL2 Assets");
         buttons["less"].ToolTip=frame.solo?"上一页":"减少一只猫";
         buttons["more"].ToolTip=frame.solo?"下一页":"增加一只猫";
-        if(frame.solo)ShowSoloLines();
+        buttons["toggleList"].Visibility=frame.solo?Visibility.Visible:Visibility.Collapsed;
+        buttons["exit"].Visibility=frame.solo?Visibility.Collapsed:Visibility.Visible;
+        foreach(Button button in buttons.Values){button.Width=button.Height=frame.solo?24:30;}
+        if(frame.solo&&!collapsed){
+            double limit=Math.Min(460,Math.Max(1,SystemParameters.WorkArea.Width-32));
+            for(int attempt=0;attempt<3;attempt++){
+                root.UpdateLayout();
+                summary.Measure(new Size(Double.PositiveInfinity,Double.PositiveInfinity));
+                controls.Measure(new Size(Double.PositiveInfinity,Double.PositiveInfinity));
+                double extra=summary.DesiredSize.Width+controls.DesiredSize.Width-bar.ActualWidth+8;
+                if(extra<=0)break;
+                double adjusted=Math.Min(limit,Width+Math.Ceiling(extra));
+                if(adjusted<=Width)break;
+                double center=Left+Width/2,bottom=Top+Height;
+                Width=adjusted;soloBubble.Width=Math.Max(1,Width-32);
+                footerPlate.Width=Math.Min(Width-16,220);
+                Position(center-Width/2,bottom-Height);
+            }
+        }
         for(int i=0;i<5;i++) {
             FrameworkElement column=(FrameworkElement)cats.Children[i];
             column.Visibility=i<count?Visibility.Visible:Visibility.Collapsed;
@@ -361,7 +497,7 @@ public sealed class PetWindow : Window {
             column.ToolTip=new TextBlock {Text=label,FontFamily=FontFamily,FontSize=13,Foreground=Paint(Ink),TextWrapping=TextWrapping.Wrap,MaxWidth=310};
         }
         Animate();
-        if(!String.IsNullOrEmpty(evidence)&&!String.IsNullOrEmpty(frame.probe))Probe();
+        if(!userAction&&!String.IsNullOrEmpty(evidence)&&!String.IsNullOrEmpty(frame.probe))Probe();
     }
     void Send(object obj) {
         try {output.WriteLine(json.Serialize(obj));}
@@ -383,6 +519,14 @@ public sealed class PetWindow : Window {
     void Probe() {
         if(!System.Text.RegularExpressions.Regex.IsMatch(frame.probe,"^[a-zA-Z0-9_]+$"))throw new InvalidDataException();
         if(frame.action=="pet")Pet(0);
+        else if(frame.action=="dismiss1"||frame.action=="dismiss2"){
+            Button dismiss=dismissButtons[frame.action=="dismiss1"?0:1];
+            if(dismiss.IsVisible)dismiss.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+        else if(frame.action=="toggleList")Command("toggleList");
+        else if(frame.action=="resetPosition")Command("resetPosition");
+        else if(frame.action=="openMenu")OpenMenu();
+        else if(frame.action=="menuToggleList")menuActions["toggleList"].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         else if(frame.action=="previous"&&buttons.ContainsKey("less"))buttons["less"].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         else if(frame.action=="forward"&&buttons.ContainsKey("more"))buttons["more"].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         else if(frame.action!=null&&frame.action!="exit"&&buttons.ContainsKey(frame.action))
@@ -394,12 +538,12 @@ public sealed class PetWindow : Window {
         var encoder=new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using(Stream stream=File.Create(System.IO.Path.Combine(evidence,frame.probe+".png")))encoder.Save(stream);
         int count=frame.slots.Length;
-        int visible=frame.solo?(frame.soloLines??new SoloLine[0]).Length:count;
+        int visible=frame.solo?(collapsed?0:(frame.soloLines??new SoloLine[0]).Length):count;
         var states=new string[visible]; var sources=new string[visible];
         var titles=new string[visible];var colors=new string[visible];
-        bool fits=summary.DesiredSize.Width+controls.DesiredSize.Width<=Width-16 &&
-            (frame.solo?soloBubble.ActualWidth<=Width-16&&soloBubble.ActualHeight<=soloPanel.RowDefinitions[0].ActualHeight:
-                cats.DesiredSize.Width<=Width);
+        bool fits=frame.solo?(collapsed||summary.DesiredSize.Width+controls.DesiredSize.Width<=bar.ActualWidth&&
+                soloBubble.ActualWidth<=Width-16&&soloBubble.ActualHeight<=soloPanel.RowDefinitions[0].ActualHeight):
+            summary.DesiredSize.Width+controls.DesiredSize.Width<=Width-16&&cats.DesiredSize.Width<=Width;
         for(int i=0;i<visible;i++) {
             if(frame.solo){states[i]=soloStates[i].Text;sources[i]=soloApps[i].Text;
                 titles[i]=soloTitles[i].Text;colors[i]=soloLightColors[i];}
@@ -407,14 +551,22 @@ public sealed class PetWindow : Window {
                 fits &= bubbles[i].DesiredSize.Width<=120 && bubbles[i].ActualHeight<=32;}
         }
         string tip=frame.solo?String.Join("\n",titles):((TextBlock)((FrameworkElement)cats.Children[0]).ToolTip).Text;
+        Rect workArea=SystemParameters.WorkArea;
+        var menuTitles=new List<string>();
+        foreach(object item in petMenu.Items){var menu=item as MenuItem;if(menu!=null)menuTitles.Add((string)menu.Header);}
         Send(new {probe=frame.probe,handle=handle.ToInt64(),topmost=Topmost,transparent=AllowsTransparency,
             noActivate=(style&NoActivate)!=0,toolWindow=(style&ToolWindow)!=0,taskbar=ShowInTaskbar,
             states=states,apps=sources,titles=titles,lights=colors,online=frame.online,more=frame.more,
-            page=frame.page,pages=frame.pages,bubbles=frame.solo?1:count,
+            page=frame.page,pages=frame.pages,bubbles=frame.solo?(collapsed?0:1):count,
+            collapsed=collapsed,height=Height,petState=frame.slots.Length>0&&frame.slots[0]!=null?frame.slots[0].state:"idle",
+            cue=soloCue.Text,menuOpen=petMenu.IsOpen,menuItems=menuTitles.ToArray(),
+            left=Left,bottom=Top+Height,workAreaLeft=workArea.Left,workAreaRight=workArea.Right,
+            workAreaTop=workArea.Top,workAreaBottom=workArea.Bottom,bubbleWidth=frame.solo?soloBubble.ActualWidth:0,
             bubbleHeight=frame.solo?soloBubble.ActualHeight:0,
             lessVisible=buttons["less"].Visibility==Visibility.Visible,
             moreVisible=buttons["more"].Visibility==Visibility.Visible,
-            count=count,width=Width,fits=fits,tip=tip,
+            count=count,width=Width,barWidth=bar.ActualWidth,summaryWidth=summary.ActualWidth,
+            controlsWidth=controls.ActualWidth,fits=fits,tip=tip,
             heart=frame.solo?soloHeart.IsVisible:hearts[0].IsVisible,emptyMessage=soloEmpty.Text,
             demo=frame.demo,paused=frame.paused,mode=mode.Text,detail=detail.Text});
         if(frame.action=="exit")buttons["exit"].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

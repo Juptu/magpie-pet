@@ -12,7 +12,7 @@ async function onLoad() {
   const caps = await pi.net.getCapabilities();
   if (ticket !== generation) return;
   if (!Array.isArray(caps?.fetchRedirectModes) || !caps.fetchRedirectModes.includes('error')) {
-    throw new Error('Magpie Pet requires PI net.fetch redirect:error');
+    throw new Error('Desktop Task Pet requires PI net.fetch redirect:error');
   }
   const link = connect('pi', async ({ url, headers, body }) => {
     const response = await pi.net.fetch({ url, method: 'POST', headers, body, timeoutMs: 3000, redirect: 'error' });

@@ -1,4 +1,4 @@
 - insert:
-    - id: local-dsh-turn-monitor
-      name: '@local/dsh-turn-monitor'
+    - id: local-dsh-turn-monitor-live
+      name: '@local/dsh-turn-monitor-live'
       config: {}

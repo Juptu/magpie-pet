@@ -141,6 +141,18 @@ export function attach(ctx, link, { intervalMs = 2000 } = {}) {
     changed(row, true)
   }
 
+  function onRemoved(sessionId) {
+    const row = rows.get(sessionId)
+    if (!row) return
+    // Invalidate any passive status read already in flight before removing the
+    // row, so its late response cannot publish the deleted session again.
+    row.revision++
+    row.read = undefined
+    active.delete(row)
+    rows.delete(sessionId)
+    link.remove(sessionId)
+  }
+
   async function bootstrap() {
     const { items } = await ctx.sessionController.list({}, signal)
     if (signal.aborted) return
@@ -166,6 +178,7 @@ export function attach(ctx, link, { intervalMs = 2000 } = {}) {
   try {
     disposers.push(ctx.on('session/event', onEvent, { global: true }))
     disposers.push(ctx.on('agent/status', onStatus, { global: true }))
+    disposers.push(ctx.on('api-session/removed', onRemoved, { global: true }))
     // Subscribe first. A late startup list must not resurrect a finished session.
     let initial = bootstrap().catch(() => { initial = undefined })
     async function refresh() {

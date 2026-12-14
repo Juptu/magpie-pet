@@ -36,6 +36,17 @@ test('two clients share a loopback hub, namespaced by app, green clears automati
   assert.equal(hub.rows().find(x=>x.app==='pi').state,'running');
 });
 
+test('removing a completed conversation removes it from the hub', async t=>{
+  const {hub,link}=await setup(t);
+  const pi=link('pi');
+  pi.set({...row,state:'completed'});
+  await pi.flush();
+  assert.equal(hub.rows().length,1);
+  pi.remove(row.sessionId);
+  await pi.flush();
+  assert.deepEqual(hub.rows(),[]);
+});
+
 test('key mismatch, unsigned writes and replay cannot overwrite a newer snapshot',async t=>{
   const {hub,link}=await setup(t); const sent=[];
   const send=async req=>{sent.push(req);return (await fetch(req.url,{...req,method:'POST'})).status};

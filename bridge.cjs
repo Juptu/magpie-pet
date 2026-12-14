@@ -58,6 +58,10 @@ function connect(app,send=post,options={}) {
       tasks.set(row.sessionId,row);
       debounce ??= setTimeout(flush,40);
     },
+    remove(sessionId) {
+      if(closed||!tasks.delete(sessionId))return;
+      debounce ??= setTimeout(flush,40);
+    },
     flush,
     close() {
       if(!closed){ closed=true;clearInterval(timer);clearTimeout(debounce);tail=tail.then(()=>dispatch(true)); }
