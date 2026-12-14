@@ -16,7 +16,7 @@
     "pi/adapter.cjs", "pi/adapter.test.cjs", "pi/main.js", "pi/manifest.json"
   ],
   "magpie": {
-    "page": {"title": "Desktop Pet", "titles": {"zh": "喜鹊桌宠", "zh-TW": "喜鵲桌寵"}, "file": "plugin/page/index.html", "service": {"port": 48737, "option": "port"}},
+    "page": {"title": "Desktop Pet", "titles": {"zh": "喜鹊桌宠", "zh-TW": "喜鵲桌寵"}, "file": "plugin/page/index.html", "icon": "plugin/ui/icon.png", "service": {"port": 48737, "option": "port"}},
     "permissions": [],
     "options": {"port": 48737}
   },

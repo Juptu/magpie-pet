@@ -11,7 +11,7 @@ import {createMergedSource,validPair} from './source.mjs';
 const assets=new Map([
   ['app.js',[new URL('./ui/app.js',import.meta.url),'text/javascript; charset=utf-8']],
   ['style.css',[new URL('./ui/style.css',import.meta.url),'text/css; charset=utf-8']],
-  ['favicon.svg',[new URL('./ui/favicon.svg',import.meta.url),'image/svg+xml']],
+  ['icon.png',[new URL('./ui/icon.png',import.meta.url),'image/png']],
   ['cats.png',[new URL('../native/cats.png',import.meta.url),'image/png']]
 ]);
 const startupError='无法启动桌宠，请检查 Windows PowerShell、WPF 是否可用后重试。';

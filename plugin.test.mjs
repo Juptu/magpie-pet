@@ -310,3 +310,19 @@ test('authenticated page imports an existing pairing without echoing it and appl
   assert.equal((await fetch(`http://127.0.0.1:${secondPort}/`)).status,404);
   await assert.rejects(fetch(`http://127.0.0.1:${port}/`));
 });
+
+test('Magpie page declares Mili icon and serves the same PNG to the browser',async t=>{
+  const manifest=JSON.parse(readFileSync(new URL('./package.json',import.meta.url),'utf8'));
+  const iconPath=manifest.magpie.page.icon;
+  assert.equal(iconPath,'plugin/ui/icon.png');
+  const bytes=readFileSync(new URL('./'+iconPath,import.meta.url));
+  assert.deepEqual([...bytes.subarray(0,8)],[137,80,78,71,13,10,26,10]);
+  assert.equal(bytes.readUInt32BE(16),512);assert.equal(bytes.readUInt32BE(20),512);
+  const service=await createPetService({...fixture(t),port:0});t.after(()=>service.close());
+  const c=await client(service);
+  const response=await fetch(c.base+'icon.png');
+  assert.equal(response.status,200);assert.equal(response.headers.get('content-type'),'image/png');
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()),bytes);
+  const html=await (await fetch(c.base)).text();
+  assert.match(html,/<link rel="icon" href="icon\.png" type="image\/png">/);
+});
