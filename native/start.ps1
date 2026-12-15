@@ -10,7 +10,11 @@ $references = @(
     [System.Web.Script.Serialization.JavaScriptSerializer].Assembly.Location,
     'System.dll', 'System.Core.dll'
 )
-$source = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'PetWindow.cs'), [Text.Encoding]::UTF8) + "`n" +
-    [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Pet3D.cs'), [Text.Encoding]::UTF8)
+# PetWindow.cs already carries every using directive (including Media3D).
+# Pet3D.cs is appended after its type definitions, so its own using lines
+# must be stripped or Add-Type rejects them mid-file.
+$pet3d = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Pet3D.cs'), [Text.Encoding]::UTF8) `
+    -replace '(?m)^using [^;]+;\r?\n', ''
+$source = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'PetWindow.cs'), [Text.Encoding]::UTF8) + "`n" + $pet3d
 Add-Type -TypeDefinition $source -ReferencedAssemblies $references
 [PetWindow]::Run((Join-Path $PSScriptRoot 'cats.png'), $Evidence)

@@ -33,4 +33,5 @@ test('native window builds both 3D pets and offers them in the menu',()=>{
   assert.match(window,/角色：西瓜（3D 小狗）/);
   assert.match(window,/角色：米粒（经典 2D）/);
   assert.match(start,/Pet3D\.cs/);
+  assert.match(start,/-replace.*using/,'start.ps1 must strip Pet3D.cs using lines before concatenating');
 });
