@@ -1,0 +1,34 @@
+# Copy this file to .github/workflows/publish-npm.yml in the repository.
+# Then bind the npm package's Trusted Publisher to:
+#   GitHub user/org: Juptu
+#   Repository:      magpie-pet
+#   Workflow file:   publish-npm.yml
+# After that, pushing a v* tag (or running this workflow manually)
+# tests and publishes the version in package.json to npm automatically.
+name: Publish to npm
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@latest
+      - run: npm test
+      - name: Publish if this version is not on npm yet
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view "magpie-desktop-pet@$VERSION" version >/dev/null 2>&1; then
+            echo "magpie-desktop-pet@$VERSION already published, skipping."
+          else
+            npm publish --provenance --access public
+          fi

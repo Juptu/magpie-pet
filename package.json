@@ -3,6 +3,9 @@
   "version": "0.6.0",
   "description": "喜鹊桌宠：由喜鹊管理的原生浮窗，3D 橘猫米粒与 3D 小狗西瓜可切换，汇总 PI 与 DSH 的真实任务状态和本机喜鹊请求结果",
   "main": "plugin/index.mjs",
+  "keywords": ["magpie-plugin", "magpie", "desktop-pet", "桌宠", "windows", "dsh", "pi-desktop"],
+  "repository": {"type": "git", "url": "git+https://github.com/Juptu/magpie-pet.git"},
+  "homepage": "https://github.com/Juptu/magpie-pet#readme",
   "files": [
     "plugin", "native/cats.png", "native/PetWindow.cs", "native/Pet3D.cs", "native/start.ps1", "README.md",
     "characters.mjs", "characters.test.mjs",

@@ -70,3 +70,9 @@ npm.cmd run bench:sync
 `sync-soak.test.mjs` 用虚拟时钟跑八小时桥接重连，`sync-bench.mjs` 输出桥接时延与丢失统计。二者都不读取真实会话。
 
 旧入口仍保留用于开发与故障对照：`pets-magpie.cmd`、`node monitor.mjs --pets --magpie` 仅看请求结果；`pets-solo.cmd` 等手工监视器需要项目自己的 `.private/hub.json`，并与喜鹊插件争夺同一 hub 端口，所以日常只从喜鹊插件页开关桌宠。
+
+## 通过 npm 更新
+
+包名 `magpie-desktop-pet`。首次发布需维护者在本机仓库根目录执行 `npm publish --access public`（账号开了暂存发布的话，还要在 npmjs.com 批准暂存版），然后在 npmjs.com 给该包绑定 Trusted Publisher（`Juptu` / `magpie-pet` / `publish-npm.yml`），并把 `docs/publish-npm.yml.example` 复制为 `.github/workflows/publish-npm.yml`。之后每次改版本号推 GitHub、打 `v*` 标签，Actions 会自动测试并发布到 npm，喜鹊里更新插件即可拿到新版，不用再手动覆盖目录。
+
+注意：发布到 npm 后包内代码即公开（GitHub 仓库仍可保持私有）；发布包按 `package.json` 的 `files` 白名单打包，不含 `.private`、配对文件和任何密钥。
