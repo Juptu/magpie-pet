@@ -189,3 +189,17 @@ footer span:first-child { max-width: 47em; }
   .cat { animation: none; }
   *, *::before, *::after { transition-duration: .01ms !important; }
 }
+
+/* Character picker: 米粒 (3D cat), 西瓜 (3D puppy), classic 2D sprite. */
+.preview { width: 166px; height: 166px; flex: none; animation: float 5.5s ease-in-out infinite; filter: drop-shadow(0 11px 10px rgba(0, 0, 0, .17)); transform-origin: 50% 100%; }
+.preview[hidden] { display: none; }
+.character-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
+.picker-label { margin-right: 2px; color: var(--hero-muted); font-size: 12px; font-weight: 650; letter-spacing: .1em; }
+.character-option { min-height: 34px; padding: 5px 14px; background: transparent; color: var(--hero-ink); border: 1px solid rgba(255, 255, 255, .22); font-size: 13px; }
+.character-option.selected { background: var(--warm); color: #23322a; border-color: transparent; }
+@media (max-width: 480px) {
+  .preview { width: 110px; height: 110px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .preview { animation: none; }
+}

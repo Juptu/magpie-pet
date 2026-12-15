@@ -5,12 +5,13 @@ import {fileURLToPath} from 'node:url';
 import {createBoard} from './pets.mjs';
 import {createBubble,createTaskDismissals} from './solo.mjs';
 import {readPosition,writePosition} from './position.mjs';
+import {isCharacter,normalizeCharacter} from './characters.mjs';
 
 const sequence=['start','wait','green','next','terminal','unloaded'];
 const script=fileURLToPath(new URL('./native/start.ps1',import.meta.url));
 
 // The window owns no listener or pairing data. Only display fields cross stdin.
-export function openDesktop({hub,frames,output,stepMs=4200,solo=false,
+export function openDesktop({hub,frames,output,stepMs=4200,solo=false,character,onCharacter,
   positionFile=(output||frames||!process.env.LOCALAPPDATA)?undefined:join(process.env.LOCALAPPDATA,'DesktopTaskPet','position.json')}){
   if(Boolean(hub)===Boolean(frames))throw Error('需要一个实时或演示数据源');
   const board=createBoard(),bubble=createBubble(),dismissals=createTaskDismissals();
@@ -22,6 +23,7 @@ export function openDesktop({hub,frames,output,stepMs=4200,solo=false,
   const shell=join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
   const child=spawn(shell,args,{windowsHide:true,stdio:['pipe','pipe','pipe']});
   let count=solo?1:5,index=0,page=0,paused=false,last,interval,force,closing=false,windowReady=false,failure,diagnostic='';
+  let currentCharacter=normalizeCharacter(character);
   const started=setTimeout(()=>fail(Error('桌宠窗口启动超时')),20000);
   let resolveReady,rejectReady,readyClosed=false;
   const ready=new Promise((resolve,reject)=>{resolveReady=resolve;rejectReady=reject});
@@ -55,7 +57,7 @@ export function openDesktop({hub,frames,output,stepMs=4200,solo=false,
       view={slots:view.lines.length?[{app:view.lines[0].app,state:view.state}]:[null],
         solo:true,soloLines:view.lines,page:view.page,pages:view.pages,more:view.more,totalRows:view.total};
     }else view={...view,solo:false};
-    const data={...view,online,demo,paused,step:index+1,total:sequence.length,placement,
+    const data={...view,online,demo,paused,step:index+1,total:sequence.length,placement,character:currentCharacter,
       magpie:hub?.summary?.()};
     const text=JSON.stringify(data);
     if(!probe&&(last===text||child.stdin.writableNeedDrain))return;
@@ -84,6 +86,11 @@ export function openDesktop({hub,frames,output,stepMs=4200,solo=false,
         if(!readyClosed){readyClosed=true;resolveReady()}
         break;
       case 'position': if(positionFile)writePosition(positionFile,message);return;
+      case 'character':
+        if(!isCharacter(message.character))return;
+        currentCharacter=message.character;
+        onCharacter?.(currentCharacter);
+        break;
       case 'dismiss':
         if(!solo||!dismissals.dismiss(dismissTargets.get(message.dismissId),demo?frames[sequence[index]]:hub.rows()))return;
         break;
@@ -129,5 +136,10 @@ export function openDesktop({hub,frames,output,stepMs=4200,solo=false,
     return result;
   }
   draw();
-  return {done,ready,stop(){finish();return done},probe};
+  return {done,ready,stop(){finish();return done},probe,
+    character:()=>currentCharacter,
+    setCharacter(next){
+      if(!isCharacter(next))return false;
+      currentCharacter=next;draw();return true;
+    }};
 }

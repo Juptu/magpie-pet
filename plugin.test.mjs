@@ -275,7 +275,7 @@ test('autostart is opt-in, persists across plugin restarts and does not reopen a
   const c=await client(service);assert.equal((await c.status()).autoStart,false);
   assert.equal((await fetch(c.base+'api/autostart/on',{method:'POST'})).status,401);
   assert.equal((await c.request('api/autostart/on','POST')).status,200);
-  assert.deepEqual(JSON.parse(readFileSync(paths.settingsFile)),{autoStart:true});
+  assert.deepEqual(JSON.parse(readFileSync(paths.settingsFile)),{autoStart:true,character:'mili'});
   assert.equal(service.status().state,'stopped');await service.close();
   service=await createPetService(options);await service.open();
   assert.equal(service.status().autoStart,true);assert.equal(service.status().state,'running');
@@ -350,4 +350,42 @@ test('Magpie page declares Mili icon and serves the same PNG to the browser',asy
   assert.deepEqual(Buffer.from(await response.arrayBuffer()),bytes);
   const html=await (await fetch(c.base)).text();
   assert.match(html,/<link rel="icon" href="icon\.png" type="image\/png">/);
+});
+
+test('character choice persists, switches the live window and survives autostart saves',async t=>{
+  const paths=fixture(t);
+  let openedWith,switchedTo;
+  const options={...paths,port:0,platform:'win32',usage:stubUsage,
+    openWindow:opts=>{openedWith=opts;const view=fakeWindow();
+      view.setCharacter=id=>{switchedTo=id};return view}};
+  let service=await createPetService(options);t.after(()=>service.close());
+  const c=await client(service);
+  assert.equal((await c.status()).character,'mili');
+  assert.equal((await fetch(c.base+'api/character/xigua',{method:'POST'})).status,401);
+  assert.equal((await c.request('api/character/nope','POST')).status,404);
+  assert.equal((await c.request('api/character/xigua')).status,405);
+  await service.open();
+  assert.equal(openedWith.character,'mili');
+  const chosen=await c.request('api/character/xigua','POST');
+  assert.equal(chosen.status,200);
+  assert.equal((await chosen.json()).character,'xigua');
+  assert.equal(switchedTo,'xigua');
+  assert.deepEqual(JSON.parse(readFileSync(paths.settingsFile)),
+    {autoStart:false,character:'xigua'});
+  // Saving autostart must not erase the character, and vice versa.
+  await c.request('api/autostart/on','POST');
+  assert.deepEqual(JSON.parse(readFileSync(paths.settingsFile)),
+    {autoStart:true,character:'xigua'});
+  await service.stop();await service.close();
+  service=await createPetService(options);
+  assert.equal(service.status().character,'xigua');
+  assert.equal(service.status().autoStart,true);
+  await service.open();
+  assert.equal(openedWith.character,'xigua');
+  // Right-click switching in the native window reports back through onCharacter.
+  openedWith.onCharacter('mili-2d');
+  await new Promise(resolve=>setTimeout(resolve,20));
+  assert.equal(service.status().character,'mili-2d');
+  assert.deepEqual(JSON.parse(readFileSync(paths.settingsFile)),
+    {autoStart:true,character:'mili-2d'});
 });

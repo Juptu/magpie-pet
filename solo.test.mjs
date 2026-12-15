@@ -164,6 +164,18 @@ test('one WPF cat and a shared speech bubble show all three clients with accurat
   assert.deepEqual(shot.states,['已完成','出错','进行中']);
   assert.deepEqual(shot.lights,['#FF169865','#FFD64853','#FFF28A26']);
   assert.equal(shot.titles.length,3);
+  assert.equal(shot.character,'mili');
+  assert.equal(shot.characterName,'米粒');
+  assert.equal(shot.threeD,true);
+  const puppy=await win.probe('soloXigua','characterXigua');
+  assert.equal(puppy.character,'xigua');
+  assert.equal(puppy.characterName,'西瓜');
+  assert.equal(puppy.threeD,true);
+  assert.equal(win.character(),'xigua');
+  const classic=await win.probe('soloClassic','character2d');
+  assert.equal(classic.character,'mili-2d');
+  assert.equal(classic.threeD,false);
+  await win.probe('soloMili','characterMili');
   assert.ok((await win.probe('soloPet','pet')).heart);
   await win.probe('soloNext','next');
   const next=await win.probe('soloWait');
@@ -231,6 +243,9 @@ test('single cat collapses without stopping collection and its menu restores the
   const menu=await win.probe('menuOpen','openMenu');
   assert.equal(menu.menuOpen,true);
   assert.ok(menu.menuItems.includes('展开任务列表')&&menu.menuItems.includes('退出桌宠'));
+  assert.ok(menu.menuItems.includes('角色：米粒（3D 橘猫）'));
+  assert.ok(menu.menuItems.includes('角色：西瓜（3D 小狗）'));
+  assert.ok(menu.menuItems.includes('角色：米粒（经典 2D）'));
   await win.probe('menuToggle','menuToggleList');
   const restored=await win.probe('restored');
   assert.equal(restored.collapsed,false);

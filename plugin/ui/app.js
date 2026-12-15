@@ -6,10 +6,15 @@ const stateEl=$('state'),summaryEl=$('summary'),errorEl=$('error');
 const openEl=$('open'),closeEl=$('close'),autoEl=$('autostart'),autoLabel=$('auto-label');
 const hubEl=$('hub-state'),displayEl=$('display-count'),readingEl=$('reading'),noteEl=$('diagnostic-note');
 const settingsErrorEl=$('settings-error'),pairFileEl=$('pair-file'),pairMessageEl=$('pair-message');
+const characterEls=[...document.querySelectorAll('.character-option')];
+const previewEls={mili:document.querySelector('.preview-mili'),
+  xigua:document.querySelector('.preview-xigua'),'mili-2d':document.querySelector('.preview-2d')};
+const characterNames={mili:'米粒',xigua:'西瓜','mili-2d':'米粒'};
 const busy={control:false,setting:false,pair:false,disconnected:false};
 let latest;
 
-const stateText={stopped:'米粒正在休息',starting:'米粒准备出门…',running:'米粒已在桌面陪伴你',error:'桌宠未能启动'};
+const stateText=name=>({stopped:`${name}正在休息`,starting:`${name}准备出门…`,
+  running:`${name}已在桌面陪伴你`,error:'桌宠未能启动'});
 const hubText={
   listening:'实时采集通道已开启',
   unpaired:'尚未配对，仅显示请求记录',
@@ -18,6 +23,7 @@ const hubText={
   error:'实时通道暂不可用，仅显示请求记录'
 };
 const isBusy=()=>busy.control||busy.setting||busy.pair;
+const petName=()=>characterNames[latest?.character]||'米粒';
 
 function syncControls(){
   const state=latest?.state;
@@ -25,12 +31,19 @@ function syncControls(){
   openEl.disabled=blocked||['running','starting'].includes(state);
   closeEl.disabled=blocked||!['running','starting'].includes(state);
   autoEl.disabled=blocked;
+  for(const el of characterEls)el.disabled=blocked;
   pairFileEl.disabled=blocked;
   document.querySelector('.file-button').classList.toggle('disabled',pairFileEl.disabled);
 }
 function draw(data){
   latest=data;
-  stateEl.textContent=stateText[data.state]||'正在连接…';
+  stateEl.textContent=stateText(characterNames[data.character]||'米粒')[data.state]||'正在连接…';
+  for(const el of characterEls){
+    const selected=el.dataset.character===data.character;
+    el.setAttribute('aria-pressed',selected?'true':'false');
+    el.classList.toggle('selected',selected);
+  }
+  for(const [id,el] of Object.entries(previewEls))if(el)el.hidden=id!==data.character;
   summaryEl.textContent=data.summary||'连接后可打开桌面浮窗。';
   errorEl.textContent=data.error||'';
   errorEl.hidden=!data.error;
@@ -62,7 +75,7 @@ function draw(data){
     note='本机采集端口被占用。常见原因是另一份实时桌宠或旧实时监视器正在运行。只保留一份实时服务后重新打开桌宠即可重试。';
   }else if(data.hub==='error'){
     note='无法读取配对或打开实时通道，请检查本地应用数据目录的访问权限后重试。喜鹊请求结果仍会更新。';
-  }else if(data.state==='stopped')note='桌宠关闭时暂停读取；打开米粒后会重新连接两路数据。';
+  }else if(data.state==='stopped')note=`桌宠关闭时暂停读取；打开${petName()}后会重新连接两路数据。`;
   noteEl.textContent=note;
   syncControls();
 }
@@ -91,7 +104,7 @@ async function refresh(){
 }
 async function command(path){
   busy.control=true;syncControls();
-  if(path==='api/open'&&latest?.state==='error')stateEl.textContent='米粒准备再试一次…';
+  if(path==='api/open'&&latest?.state==='error')stateEl.textContent=`${petName()}准备再试一次…`;
   try{
     const {response,data}=await request(path,{method:'POST'});
     if(typeof data.state!=='string')throw Error('status');
@@ -125,6 +138,18 @@ async function importPair(){
     pairMessageEl.classList.add('bad');pairMessageEl.textContent=message;
   }finally{pairFileEl.value='';busy.pair=false;syncControls()}
 }
+async function chooseCharacter(id){
+  if(!characterNames[id]||latest?.character===id)return;
+  busy.setting=true;syncControls();
+  try{
+    const {response,data}=await request(`api/character/${id}`,{method:'POST'});
+    if(typeof data.state!=='string')throw Error('status');
+    busy.setting=false;draw(data);
+    if(!response.ok&&!data.settingsError)throw Error('status');
+  }catch{busy.setting=false;disconnected()}
+}
+for(const el of characterEls)
+  el.addEventListener('click',()=>void chooseCharacter(el.dataset.character));
 openEl.addEventListener('click',()=>void command('api/open'));
 closeEl.addEventListener('click',()=>void command('api/close'));
 autoEl.addEventListener('click',()=>void toggleAuto());

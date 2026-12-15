@@ -13,7 +13,7 @@ import {listen} from './hub.mjs';
 // The existing WPF evidence mode renders them offscreen and returns the text of the controls.
 async function instrument(dir) {
   mkdirSync(join(dir,'native'));
-  for (const file of ['native/start.ps1','native/PetWindow.cs','native/cats.png','pets.mjs','solo.mjs','position.mjs']) {
+  for (const file of ['native/start.ps1','native/PetWindow.cs','native/Pet3D.cs','native/cats.png','pets.mjs','solo.mjs','position.mjs','characters.mjs']) {
     copyFileSync(join(root,file),join(dir,file));
   }
   let src=readFileSync(join(root,'desktop.mjs'),'utf8');

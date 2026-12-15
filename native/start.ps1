@@ -10,6 +10,7 @@ $references = @(
     [System.Web.Script.Serialization.JavaScriptSerializer].Assembly.Location,
     'System.dll', 'System.Core.dll'
 )
-$source = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'PetWindow.cs'), [Text.Encoding]::UTF8)
+$source = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'PetWindow.cs'), [Text.Encoding]::UTF8) + "`n" +
+    [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Pet3D.cs'), [Text.Encoding]::UTF8)
 Add-Type -TypeDefinition $source -ReferencedAssemblies $references
 [PetWindow]::Run((Join-Path $PSScriptRoot 'cats.png'), $Evidence)

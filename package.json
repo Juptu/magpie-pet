@@ -1,10 +1,11 @@
 {
   "name": "magpie-desktop-pet",
-  "version": "0.5.0",
-  "description": "喜鹊桌宠：由喜鹊管理的单猫原生浮窗，汇总 PI 与 DSH 的真实任务状态和本机喜鹊请求结果",
+  "version": "0.6.0",
+  "description": "喜鹊桌宠：由喜鹊管理的原生浮窗，3D 橘猫米粒与 3D 小狗西瓜可切换，汇总 PI 与 DSH 的真实任务状态和本机喜鹊请求结果",
   "main": "plugin/index.mjs",
   "files": [
-    "plugin", "native/cats.png", "native/PetWindow.cs", "native/start.ps1", "README.md",
+    "plugin", "native/cats.png", "native/PetWindow.cs", "native/Pet3D.cs", "native/start.ps1", "README.md",
+    "characters.mjs", "characters.test.mjs",
     "bridge.cjs", "build.mjs", "demo.mjs", "hub.mjs", "monitor.mjs",
     "hub.test.mjs", "integration.test.mjs", "plugin.test.mjs",
     "pets.mjs", "pets.test.mjs", "desktop.mjs", "desktop.test.mjs",
@@ -22,7 +23,7 @@
   },
   "engines": {"node": ">=24.2"},
   "scripts": {
-    "test": "node --test hub.test.mjs integration.test.mjs pets.test.mjs desktop.test.mjs magpie.test.mjs solo.test.mjs position.test.mjs plugin.test.mjs pi/adapter.test.cjs dsh/adapter.test.mjs",
+    "test": "node --test characters.test.mjs hub.test.mjs integration.test.mjs pets.test.mjs desktop.test.mjs magpie.test.mjs solo.test.mjs position.test.mjs plugin.test.mjs pi/adapter.test.cjs dsh/adapter.test.mjs",
     "test:soak": "node --test sync-soak.test.mjs",
     "bench:sync": "node sync-bench.mjs",
     "pets:magpie": "node monitor.mjs --pets --magpie",

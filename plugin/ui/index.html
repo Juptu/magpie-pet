@@ -14,14 +14,52 @@
 <main>
   <header class="masthead">
     <div>
-      <p class="eyebrow"><span class="brand-mark" aria-hidden="true"></span>喜鹊桌宠 <span class="version">0.5.0</span></p>
-      <h1>米粒在桌边，<br>进展看得见。</h1>
+      <p class="eyebrow"><span class="brand-mark" aria-hidden="true"></span>喜鹊桌宠 <span class="version">0.6.0</span></p>
+      <h1>米粒和西瓜在桌边，<br>进展看得见。</h1>
     </div>
-    <p class="intro">在喜鹊里开关一只猫。真实任务状态和近期请求结果同时在场，各自的含义说清楚。</p>
+    <p class="intro">在喜鹊里开关桌宠：3D 橘猫米粒，或戴西瓜帽的小狗西瓜。真实任务状态和近期请求结果同时在场，各自的含义说清楚。</p>
   </header>
 
   <section class="companion" aria-label="桌宠控制">
-    <div class="cat-wrap"><div class="cat" role="img" aria-label="米粒，一只橘猫"></div></div>
+    <div class="cat-wrap">
+      <svg class="preview preview-mili" viewBox="0 0 200 200" role="img" aria-label="米粒，一只 3D 橘猫">
+        <path d="M45 62 L58 18 L88 48 Z" fill="#f39c3d"/><path d="M155 62 L142 18 L112 48 Z" fill="#f39c3d"/>
+        <path d="M54 54 L60 32 L76 48 Z" fill="#f49bb4"/><path d="M146 54 L140 32 L124 48 Z" fill="#f49bb4"/>
+        <ellipse cx="100" cy="105" rx="68" ry="62" fill="#f39c3d"/>
+        <ellipse cx="100" cy="132" rx="42" ry="32" fill="#fff3df"/>
+        <path d="M82 52 v18 M100 48 v20 M118 52 v18" stroke="#d97a26" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="74" cy="102" r="9" fill="#22302e"/><circle cx="126" cy="102" r="9" fill="#22302e"/>
+        <circle cx="71" cy="98" r="3" fill="#fff"/><circle cx="123" cy="98" r="3" fill="#fff"/>
+        <path d="M93 122 h14 l-7 8 Z" fill="#e56b8c"/>
+        <path d="M100 130 q-4 8 -14 5 M100 130 q4 8 14 5" stroke="#8a4b2a" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <ellipse cx="52" cy="124" rx="12" ry="8" fill="#f49bb4" opacity=".75"/><ellipse cx="148" cy="124" rx="12" ry="8" fill="#f49bb4" opacity=".75"/>
+        <path d="M28 116 L58 122 M30 134 L58 130 M172 116 L142 122 M170 134 L142 130" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+        <path d="M58 162 Q100 182 142 162 L142 174 Q100 194 58 174 Z" fill="#0e7c6f"/>
+        <circle cx="100" cy="180" r="10" fill="#f2c14e"/>
+      </svg>
+      <svg class="preview preview-xigua" viewBox="0 0 200 200" role="img" aria-label="西瓜，一只戴西瓜帽的 3D 小狗" hidden>
+        <ellipse cx="38" cy="105" rx="22" ry="48" fill="#a96f3c" transform="rotate(10 38 105)"/>
+        <ellipse cx="162" cy="105" rx="22" ry="48" fill="#a96f3c" transform="rotate(-10 162 105)"/>
+        <ellipse cx="100" cy="105" rx="68" ry="62" fill="#f7e8cf"/>
+        <ellipse cx="68" cy="92" rx="30" ry="34" fill="#d9a05f"/>
+        <ellipse cx="100" cy="134" rx="42" ry="32" fill="#fffbf2"/>
+        <circle cx="74" cy="100" r="9" fill="#22302e"/><circle cx="126" cy="100" r="9" fill="#22302e"/>
+        <circle cx="71" cy="96" r="3" fill="#fff"/><circle cx="123" cy="96" r="3" fill="#fff"/>
+        <ellipse cx="100" cy="122" rx="14" ry="10" fill="#33302b"/>
+        <path d="M78 140 Q100 158 122 140" stroke="#7a4a35" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M90 148 h20 v16 q-10 10 -20 0 Z" fill="#f78ca5"/>
+        <ellipse cx="50" cy="126" rx="12" ry="8" fill="#f49bb4" opacity=".75"/><ellipse cx="150" cy="126" rx="12" ry="8" fill="#f49bb4" opacity=".75"/>
+        <g transform="rotate(-14 118 42)">
+          <path d="M72 52 A48 34 0 0 1 164 52 Z" fill="#2e9e5b"/>
+          <path d="M80 52 A40 27 0 0 1 156 52 Z" fill="#fffbf2"/>
+          <path d="M87 52 A33 21 0 0 1 149 52 Z" fill="#f4506b"/>
+          <ellipse cx="104" cy="40" rx="3" ry="5" fill="#33302b"/><ellipse cx="122" cy="34" rx="3" ry="5" fill="#33302b"/><ellipse cx="136" cy="42" rx="3" ry="5" fill="#33302b"/>
+        </g>
+        <path d="M62 166 L138 166 L100 196 Z" fill="#f4506b"/>
+        <ellipse cx="92" cy="176" rx="3" ry="5" fill="#33302b"/><ellipse cx="108" cy="178" rx="3" ry="5" fill="#33302b"/>
+      </svg>
+      <div class="cat preview preview-2d" role="img" aria-label="米粒，经典 2D 橘猫" hidden></div>
+    </div>
     <div class="control">
       <p class="kicker">桌面伙伴</p>
       <p id="state" role="status" aria-live="polite">正在连接…</p>
@@ -30,8 +68,14 @@
         <button id="open" type="button" disabled>打开桌宠</button>
         <button id="close" type="button" class="secondary" disabled>关闭桌宠</button>
       </div>
+      <div class="character-picker" role="group" aria-label="选择桌宠角色">
+        <span class="picker-label">角色</span>
+        <button type="button" class="character-option" data-character="mili" aria-pressed="true" disabled>米粒 · 3D 橘猫</button>
+        <button type="button" class="character-option" data-character="xigua" aria-pressed="false" disabled>西瓜 · 3D 小狗</button>
+        <button type="button" class="character-option" data-character="mili-2d" aria-pressed="false" disabled>米粒 · 经典 2D</button>
+      </div>
     </div>
-    <p class="margin-note" aria-hidden="true">米粒<br>不替你<br>回答问题</p>
+    <p class="margin-note" aria-hidden="true">米粒和西瓜<br>不替你<br>回答问题</p>
   </section>
   <p id="error" role="alert" hidden></p>
 
@@ -51,7 +95,7 @@
           <p id="dsh-state">等待连接</p>
         </div>
       </div>
-      <p class="card-note">只展示已安装并启用本机采集器的客户端。等待回答、等待授权会优先浮现在米粒上方。</p>
+      <p class="card-note">只展示已安装并启用本机采集器的客户端。等待回答、等待授权会优先浮现在桌宠上方。</p>
     </section>
 
     <section class="card gateway-card" aria-labelledby="gateway-heading">
@@ -86,7 +130,7 @@
       <div class="card-head">
         <div><p class="kicker">打开喜鹊时</p><h2 id="setting-heading">随喜鹊启动</h2></div>
       </div>
-      <p class="muted">开启后，下次打开喜鹊会顺便叫米粒出来。手动关掉浮窗，本次不会自行重开。</p>
+      <p class="muted">开启后，下次打开喜鹊会顺便叫桌宠出来。手动关掉浮窗，本次不会自行重开。</p>
       <button type="button" id="autostart" class="switch" role="switch" aria-checked="false" disabled>
         <span class="track" aria-hidden="true"><span class="knob"></span></span>
         <span id="auto-label">已关闭</span>
@@ -96,8 +140,8 @@
   </div>
 
   <footer>
-    <span>按住米粒拖动，轻点摸头。任务行末尾的 × 只移除本轮显示，原会话和任务不受影响。</span>
-    <span>位置与启动选择只保存在本机。关闭浮窗会暂停读取，停用插件会关闭桌宠。</span>
+    <span>按住桌宠拖动，轻点摸头，右键也能切换角色。任务行末尾的 × 只移除本轮显示，原会话和任务不受影响。</span>
+    <span>位置、角色与启动选择只保存在本机。关闭浮窗会暂停读取，停用插件会关闭桌宠。</span>
   </footer>
 </main>
 </body>
