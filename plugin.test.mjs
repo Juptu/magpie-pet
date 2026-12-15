@@ -47,6 +47,31 @@ test('page service rejects unrelated hosts/origins and unauthenticated commands'
   assert.equal((await c.status()).state,'stopped');
 });
 
+test('sandboxed Magpie page gets an explicit CSP origin and a working authenticated CORS preflight',async t=>{
+  const service=await createPetService({...fixture(t),port:0});t.after(()=>service.close());
+  const c=await client(service),origin=c.base.slice(0,-1);
+  const page=await fetch(c.base+'?uiOrigin='+encodeURIComponent(origin));
+  assert.equal(page.status,200);
+  const csp=page.headers.get('content-security-policy');
+  for(const directive of ['script-src','style-src','img-src','connect-src']){
+    const rule=csp.split(';').map(part=>part.trim()).find(part=>part.startsWith(directive+' '));
+    assert.ok(rule?.includes(origin),`${directive} must allow the concrete service origin`);
+  }
+  const preflight=await fetch(c.base+'api/status',{method:'OPTIONS',headers:{
+    origin:'null','access-control-request-method':'GET','access-control-request-headers':'authorization'
+  }});
+  assert.equal(preflight.status,204);
+  assert.equal(preflight.headers.get('access-control-allow-origin'),'null');
+  assert.match(preflight.headers.get('access-control-allow-headers'),/authorization/i);
+  assert.match(preflight.headers.get('access-control-allow-methods'),/GET/);
+  const status=await c.request('api/status','GET',{origin:'null'});
+  assert.equal(status.status,200);
+  assert.equal(status.headers.get('access-control-allow-origin'),'null');
+  assert.match(status.headers.get('vary'),/Origin/i);
+  const boot=readFileSync(new URL('./plugin/page/boot.js',import.meta.url),'utf8');
+  assert.match(boot,/searchParams\.set\(['"]uiOrigin['"],\s*target\.origin\)/);
+});
+
 test('concurrent open is idempotent; manual close and service shutdown release the owned window',async t=>{
   let resolveDone,opens=0,closes=0;
   const service=await createPetService({port:0,platform:'win32',

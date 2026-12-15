@@ -15,6 +15,12 @@ const assets=new Map([
   ['cats.png',[new URL('../native/cats.png',import.meta.url),'image/png']]
 ]);
 const startupError='无法启动桌宠，请检查 Windows PowerShell、WPF 是否可用后重试。';
+const sandboxCsp=(local,uiOrigin)=>{
+  const allowed=[local,local.replace('http://127.0.0.1','http://localhost')];
+  if(allowed.includes(uiOrigin))allowed.push(uiOrigin);
+  const sources=["'self'",...new Set(allowed)].join(' ');
+  return `default-src 'none'; script-src ${sources}; style-src ${sources}; img-src ${sources}; connect-src ${sources}; object-src 'none'; base-uri 'none'; form-action 'none'`;
+};
 
 async function saveAtomically(file,text){
   await mkdir(dirname(file),{recursive:true});
@@ -129,11 +135,21 @@ export async function createPetService(options={}){
     res.setHeader('cache-control','no-store');res.setHeader('x-content-type-options','nosniff');
     res.setHeader('referrer-policy','no-referrer');
     const local=`http://127.0.0.1:${server.address().port}`;
+    const localhost=local.replace('127.0.0.1','localhost');
     if(![`127.0.0.1:${server.address().port}`,`localhost:${server.address().port}`].includes(req.headers.host))return json({error:'Forbidden host'},403);
     const origin=req.headers.origin;
-    if(origin&&origin!=='null'&&origin!==local&&origin!==local.replace('127.0.0.1','localhost'))return json({error:'Forbidden origin'},403);
+    if(origin&&origin!=='null'&&origin!==local&&origin!==localhost)return json({error:'Forbidden origin'},403);
+    if(origin){
+      // Magpie's sandboxed frame is an opaque origin: it may fetch the
+      // token-protected loopback API only after its origin is echoed here.
+      res.setHeader('access-control-allow-origin',origin);
+      res.setHeader('access-control-allow-headers','Authorization, Content-Type');
+      res.setHeader('access-control-allow-methods','GET, POST, OPTIONS');
+      res.setHeader('vary','Origin');
+    }
     let url;try{url=new URL(req.url,local)}catch{return json({error:'Bad URL'},400)}
     try{
+      if(req.method==='OPTIONS'){res.writeHead(204);return res.end()}
       if(url.pathname==='/api/ping'&&req.method==='GET')return json({app:'magpie-desktop-pet',protocol:1});
       if(url.pathname.startsWith('/api/')){
         if(!authorized(req))return json({error:'Unauthorized'},401);
@@ -173,7 +189,7 @@ export async function createPetService(options={}){
         // Never reflect a caller-controlled uiOrigin into CSP: a hostile page
         // could otherwise navigate here, inject its own script, read the key,
         // and call /api/open or /api/close.
-        res.setHeader('content-security-policy',"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'");
+        res.setHeader('content-security-policy',sandboxCsp(local,url.searchParams.get('uiOrigin')));
         const html=(await readFile(new URL('./ui/index.html',import.meta.url),'utf8')).replace('__PET_KEY__',token);
         res.writeHead(200,{'content-type':'text/html; charset=utf-8'});return res.end(html);
       }
