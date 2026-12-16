@@ -437,6 +437,8 @@ public sealed class PetWindow : Window {
     }
     string SoloState(string state) {
         if(state=="completed")return "已完成";
+        if(state=="httpOk")return "已回复";
+        if(state=="httpError")return "请求失败";
         if(state=="failed")return "出错";
         if(state=="running"||state=="retrying")return "进行中";
         return status.ContainsKey(state)?status[state][0]:"状态未知";
@@ -546,15 +548,15 @@ public sealed class PetWindow : Window {
                 foreach(TextBlock text in new[]{soloApps[i],soloTitles[i],soloStates[i]})
                     text.Measure(new Size(Double.PositiveInfinity,Double.PositiveInfinity));
                 titleWidth=Math.Max(titleWidth,soloTitles[i].DesiredSize.Width+8);
-                appWidth=Math.Max(appWidth,soloApps[i].DesiredSize.Width);
-                var statusRow=(StackPanel)soloStates[i].Parent;
-                statusRow.Measure(new Size(Double.PositiveInfinity,Double.PositiveInfinity));
-                stateWidth=Math.Max(stateWidth,statusRow.DesiredSize.Width);
+                soloAppPills[i].Measure(new Size(Double.PositiveInfinity,Double.PositiveInfinity));
+                appWidth=Math.Max(appWidth,soloAppPills[i].DesiredSize.Width+8);
+                soloStatePills[i].Measure(new Size(Double.PositiveInfinity,Double.PositiveInfinity));
+                stateWidth=Math.Max(stateWidth,soloStatePills[i].DesiredSize.Width+28);
             }
             for(int i=0;i<5;i++){
                 Grid row=(Grid)soloCards[i].Child;
-                row.ColumnDefinitions[1].Width=new GridLength(appWidth+26);
-                row.ColumnDefinitions[3].Width=new GridLength(stateWidth+16);
+                row.ColumnDefinitions[1].Width=GridLength.Auto;
+                row.ColumnDefinitions[3].Width=GridLength.Auto;
             }
             soloEmpty.Measure(new Size(Double.PositiveInfinity,Double.PositiveInfinity));
             soloSummary.Measure(new Size(Double.PositiveInfinity,Double.PositiveInfinity));
