@@ -10,6 +10,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Threading;
@@ -82,6 +83,8 @@ public sealed class PetWindow : Window {
     readonly TextBlock[] soloApps = new TextBlock[5], soloTitles = new TextBlock[5], soloStates = new TextBlock[5];
     readonly Ellipse[] soloLights = new Ellipse[5];
     readonly Button[] dismissButtons = new Button[5];
+    readonly Border[] soloCards = new Border[5], soloAppPills = new Border[5], soloStatePills = new Border[5];
+    readonly Border[] soloAccents = new Border[5];
     readonly string[] soloLightColors = new string[5];
     readonly int[] affection = new int[5];
     readonly DispatcherTimer motion = new DispatcherTimer();
@@ -211,37 +214,58 @@ public sealed class PetWindow : Window {
         Rows(soloPanel,130,7,198);
         soloPanel.Visibility=Visibility.Collapsed;
         soloBubble.HorizontalAlignment=HorizontalAlignment.Center;
-        soloBubble.VerticalAlignment=VerticalAlignment.Top;soloBubble.Padding=new Thickness(10,7,10,7);
-        soloBubble.CornerRadius=new CornerRadius(12);soloBubble.Background=Paint("#F7F9F7");
+        soloBubble.VerticalAlignment=VerticalAlignment.Top;soloBubble.Padding=new Thickness(12,10,12,10);
+        soloBubble.CornerRadius=new CornerRadius(18);soloBubble.Background=Paint("#FCFEFC");
+        soloBubble.Effect=new DropShadowEffect {Color=(Color)ColorConverter.ConvertFromString("#18443F"),
+            BlurRadius=18,ShadowDepth=4,Opacity=0.22,Direction=270};
         soloBubble.BorderBrush=Paint("#ABC6BE");soloBubble.BorderThickness=new Thickness(1);
         soloRows.Orientation=Orientation.Vertical;
         soloSummary.TextAlignment=TextAlignment.Left;
-        soloSummary.Margin=new Thickness(2,0,0,5);
+        soloSummary.TextTrimming=TextTrimming.CharacterEllipsis;
+        soloSummary.Margin=new Thickness(4,0,0,8);soloSummary.FontWeight=FontWeights.Bold;soloSummary.FontSize=13;
         soloSummary.Visibility=Visibility.Collapsed;
         soloRows.Children.Add(soloSummary);
         for(int i=0;i<5;i++){
-            Grid row=new Grid {Height=21};
+            Grid row=new Grid {Height=30};
             ToolTipService.SetInitialShowDelay(row,300);ToolTipService.SetShowDuration(row,30000);
+            row.ColumnDefinitions.Add(new ColumnDefinition {Width=GridLength.Auto});
             row.ColumnDefinitions.Add(new ColumnDefinition {Width=GridLength.Auto});
             row.ColumnDefinitions.Add(new ColumnDefinition {Width=new GridLength(1,GridUnitType.Star)});
             row.ColumnDefinitions.Add(new ColumnDefinition {Width=GridLength.Auto});
-            soloApps[i]=Label(12,Teal);soloApps[i].TextAlignment=TextAlignment.Left;
-            soloApps[i].Margin=new Thickness(0,0,12,0);
-            soloTitles[i]=Label(12,Ink);soloTitles[i].TextAlignment=TextAlignment.Left;
+            soloAccents[i]=new Border {Width=4,CornerRadius=new CornerRadius(2),
+                Margin=new Thickness(0,5,9,5),Background=Paint("#88949B")};
+            soloApps[i]=Label(11,"#FFFFFF");soloApps[i].FontWeight=FontWeights.Bold;
+            soloApps[i].TextAlignment=TextAlignment.Center;
+            soloAppPills[i]=new Border {CornerRadius=new CornerRadius(9),
+                Background=Paint("#0E7C6F"),Padding=new Thickness(8,3,8,3),
+                Margin=new Thickness(0,0,10,0),VerticalAlignment=VerticalAlignment.Center,
+                Child=soloApps[i]};
+            soloTitles[i]=Label(13,Ink);soloTitles[i].FontWeight=FontWeights.SemiBold;
+            soloTitles[i].TextAlignment=TextAlignment.Left;
+            soloTitles[i].VerticalAlignment=VerticalAlignment.Center;
             soloTitles[i].TextTrimming=TextTrimming.CharacterEllipsis;
-            StackPanel state=Row();state.HorizontalAlignment=HorizontalAlignment.Right;state.Margin=new Thickness(12,0,0,0);
-            soloLights[i]=new Ellipse {Width=8,Height=8,Margin=new Thickness(0,0,6,0),VerticalAlignment=VerticalAlignment.Center};
-            soloStates[i]=Label(12,Ink);soloStates[i].TextAlignment=TextAlignment.Left;
-            state.Children.Add(soloLights[i]);state.Children.Add(soloStates[i]);
+            StackPanel state=Row();state.HorizontalAlignment=HorizontalAlignment.Right;state.Margin=new Thickness(10,0,0,0);
+            soloLights[i]=new Ellipse {Width=8,Height=8,Margin=new Thickness(0,0,5,0),VerticalAlignment=VerticalAlignment.Center};
+            soloStates[i]=Label(11,Ink);soloStates[i].FontWeight=FontWeights.Bold;
+            soloStates[i].TextAlignment=TextAlignment.Left;
+            StackPanel pillInner=Row();pillInner.Children.Add(soloLights[i]);pillInner.Children.Add(soloStates[i]);
+            soloStatePills[i]=new Border {CornerRadius=new CornerRadius(9),
+                Background=Paint("#EEF3F1"),Padding=new Thickness(8,3,8,3),
+                VerticalAlignment=VerticalAlignment.Center,Child=pillInner};
+            state.Children.Add(soloStatePills[i]);
             var dismiss=new Button {Content="×",Width=20,Height=20,Margin=new Thickness(4,0,0,0),
                 Foreground=Paint("#526C68"),FontSize=14,Cursor=Cursors.Hand,BorderThickness=new Thickness(0),
                 Background=Brushes.Transparent,Focusable=false,Padding=new Thickness(0),
                 ToolTip="从桌宠移除本轮状态，保留原会话"};
             dismiss.Click+=delegate {Send(new {action="dismiss",dismissId=dismiss.Tag});};
             dismissButtons[i]=dismiss;state.Children.Add(dismiss);
-            Grid.SetColumn(soloTitles[i],1);Grid.SetColumn(state,2);
-            row.Children.Add(soloApps[i]);row.Children.Add(soloTitles[i]);row.Children.Add(state);
-            soloRows.Children.Add(row);
+            Grid.SetColumn(soloAppPills[i],1);Grid.SetColumn(soloTitles[i],2);Grid.SetColumn(state,3);
+            row.Children.Add(soloAccents[i]);row.Children.Add(soloAppPills[i]);
+            row.Children.Add(soloTitles[i]);row.Children.Add(state);
+            soloCards[i]=new Border {CornerRadius=new CornerRadius(12),
+                Background=Paint("#F2F6F4"),Padding=new Thickness(8,2,8,2),
+                Margin=new Thickness(0,0,0,5),Child=row};
+            soloRows.Children.Add(soloCards[i]);
         }
         soloEmpty.Text="暂无任务记录";soloEmpty.Visibility=Visibility.Collapsed;
         Grid content=new Grid();content.Children.Add(soloRows);content.Children.Add(soloEmpty);
@@ -421,13 +445,14 @@ public sealed class PetWindow : Window {
         soloRows.Visibility=lines.Length==0?Visibility.Collapsed:Visibility.Visible;
         soloEmpty.Visibility=lines.Length==0?Visibility.Visible:Visibility.Collapsed;
         soloSummary.Text=frame.summary??"";
+        soloSummary.ToolTip=String.IsNullOrEmpty(frame.summary)?null:frame.summary;
         soloSummary.Visibility=String.IsNullOrEmpty(frame.summary)?Visibility.Collapsed:Visibility.Visible;
         soloEmpty.Text=frame.magpie!=null&&frame.magpie.StartsWith("读取失败",StringComparison.Ordinal)?
             "读取失败 · 自动重试":frame.magpie!=null&&frame.magpie.StartsWith("读取中",StringComparison.Ordinal)?
             "正在读取喜鹊…":"暂无任务记录";
         for(int i=0;i<5;i++){
-            Grid row=(Grid)soloRows.Children[i+1];bool visible=i<lines.Length;
-            row.Visibility=visible?Visibility.Visible:Visibility.Collapsed;
+            Border card=soloCards[i];bool visible=i<lines.Length;
+            card.Visibility=visible?Visibility.Visible:Visibility.Collapsed;
             Button dismiss=dismissButtons[i];
             string token=visible?lines[i].dismissId:null;
             if(dismiss.IsMouseCaptured&&(string)dismiss.Tag!=token)dismiss.ReleaseMouseCapture();
@@ -439,7 +464,13 @@ public sealed class PetWindow : Window {
             soloTitles[i].Text=String.IsNullOrEmpty(line.title)?"会话":line.title;
             soloStates[i].Text=SoloState(state);soloLightColors[i]=SoloLight(state);
             soloLights[i].Fill=Paint(soloLightColors[i]);
-            row.ToolTip=soloApps[i].Text+" · "+soloTitles[i].Text+" · "+soloStates[i].Text;
+            soloAccents[i].Background=Paint(soloLightColors[i]);
+            bool waiting=state=="question"||state=="approval";
+            bool failed=state=="failed"||state=="httpError";
+            bool done=state=="completed"||state=="httpOk";
+            soloCards[i].Background=Paint(waiting?"#FFF3D6":failed?"#FDE8EA":done?"#E4F4EC":"#F2F6F4");
+            soloStatePills[i].Background=Paint(waiting?"#FFE3A3":failed?"#F9C6CC":done?"#BFE6D2":"#E3ECE8");
+            card.ToolTip=soloApps[i].Text+" · "+soloTitles[i].Text+" · "+soloStates[i].Text;
         }
     }
     void ShowFrame(Frame update,bool userAction=false) {
@@ -464,18 +495,20 @@ public sealed class PetWindow : Window {
                 stateWidth=Math.Max(stateWidth,statusRow.DesiredSize.Width);
             }
             for(int i=0;i<5;i++){
-                Grid row=(Grid)soloRows.Children[i+1];
-                row.ColumnDefinitions[0].Width=new GridLength(appWidth);
-                row.ColumnDefinitions[2].Width=new GridLength(stateWidth);
+                Grid row=(Grid)soloCards[i].Child;
+                row.ColumnDefinitions[1].Width=new GridLength(appWidth+26);
+                row.ColumnDefinitions[3].Width=new GridLength(stateWidth+16);
             }
             soloEmpty.Measure(new Size(Double.PositiveInfinity,Double.PositiveInfinity));
+            soloSummary.Measure(new Size(Double.PositiveInfinity,Double.PositiveInfinity));
+            double summaryWidth=String.IsNullOrEmpty(update.summary)?0:soloSummary.DesiredSize.Width+2;
             double screenLimit=Math.Max(1,SystemParameters.WorkArea.Width-32);
             double maximum=Math.Min(540,screenLimit),minimum=Math.Min(character=="both"?424:224,maximum);
-            double requested=54+(soloCount>0?titleWidth+appWidth+stateWidth:soloEmpty.DesiredSize.Width);
+            double requested=76+Math.Max(soloCount>0?titleWidth+appWidth+stateWidth:soloEmpty.DesiredSize.Width,summaryWidth);
             width=Math.Min(maximum,Math.Max(minimum,Math.Ceiling(requested)));
             if(collapsed)width=Math.Min(character=="both"?416:216,screenLimit);
         }else width=Math.Max(local?380:update.demo?338:310,16+120*count);
-        double bubbleHeight=update.solo?Math.Max(44,soloCount*21+16+(String.IsNullOrEmpty(update.summary)?0:24)):124;
+        double bubbleHeight=update.solo?Math.Max(52,soloCount*37+18+(String.IsNullOrEmpty(update.summary)?0:30)):124;
         double footer=update.solo?(collapsed?0:26):38;
         double height=update.solo?(collapsed?206:bubbleHeight+231):194;
         if(first||Width!=width||Height!=height) {
