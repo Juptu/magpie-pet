@@ -55,7 +55,8 @@ export function openDesktop({hub,frames,output,stepMs=4200,solo=false,character,
       });
       page=view.page;
       view={slots:view.lines.length?[{app:view.lines[0].app,state:view.state}]:[null],
-        solo:true,soloLines:view.lines,page:view.page,pages:view.pages,more:view.more,totalRows:view.total};
+        solo:true,soloLines:view.lines,page:view.page,pages:view.pages,more:view.more,totalRows:view.total,
+        summary:view.summary,attention:view.attention,waiting:view.waiting,working:view.working};
     }else view={...view,solo:false};
     const data={...view,online,demo,paused,step:index+1,total:sequence.length,placement,character:currentCharacter,
       magpie:hub?.summary?.()};

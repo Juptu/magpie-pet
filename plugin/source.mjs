@@ -51,6 +51,8 @@ export async function createMergedSource({pairFile,usage=watchMagpie,listenHub=l
         online:online.includes(app),count:live.filter(row=>row.app===app).length
       }])),
       counts:{live:live.length,gateway:rows().length-live.length},
+      gatewayClients:[...new Map(request.map(row=>[row.app,row.label||row.app])).entries()]
+        .map(([app,label])=>({app,label,count:request.filter(row=>row.app===app).length})),
       reading:gateway?.summary?.()??''
     };
   }

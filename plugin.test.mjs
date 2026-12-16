@@ -275,7 +275,7 @@ test('autostart is opt-in, persists across plugin restarts and does not reopen a
   const c=await client(service);assert.equal((await c.status()).autoStart,false);
   assert.equal((await fetch(c.base+'api/autostart/on',{method:'POST'})).status,401);
   assert.equal((await c.request('api/autostart/on','POST')).status,200);
-  assert.deepEqual(JSON.parse(readFileSync(paths.settingsFile)),{autoStart:true,character:'mili'});
+  assert.deepEqual(JSON.parse(readFileSync(paths.settingsFile)),{autoStart:true,character:'both'});
   assert.equal(service.status().state,'stopped');await service.close();
   service=await createPetService(options);await service.open();
   assert.equal(service.status().autoStart,true);assert.equal(service.status().state,'running');
@@ -360,12 +360,12 @@ test('character choice persists, switches the live window and survives autostart
       view.setCharacter=id=>{switchedTo=id};return view}};
   let service=await createPetService(options);t.after(()=>service.close());
   const c=await client(service);
-  assert.equal((await c.status()).character,'mili');
+  assert.equal((await c.status()).character,'both');
   assert.equal((await fetch(c.base+'api/character/xigua',{method:'POST'})).status,401);
   assert.equal((await c.request('api/character/nope','POST')).status,404);
   assert.equal((await c.request('api/character/xigua')).status,405);
   await service.open();
-  assert.equal(openedWith.character,'mili');
+  assert.equal(openedWith.character,'both');
   const chosen=await c.request('api/character/xigua','POST');
   assert.equal(chosen.status,200);
   assert.equal((await chosen.json()).character,'xigua');
@@ -383,9 +383,9 @@ test('character choice persists, switches the live window and survives autostart
   await service.open();
   assert.equal(openedWith.character,'xigua');
   // Right-click switching in the native window reports back through onCharacter.
-  openedWith.onCharacter('mili-2d');
+  openedWith.onCharacter('both');
   await new Promise(resolve=>setTimeout(resolve,20));
-  assert.equal(service.status().character,'mili-2d');
+  assert.equal(service.status().character,'both');
   assert.deepEqual(JSON.parse(readFileSync(paths.settingsFile)),
-    {autoStart:true,character:'mili-2d'});
+    {autoStart:true,character:'both'});
 });

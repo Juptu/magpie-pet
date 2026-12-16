@@ -4,19 +4,13 @@ import {existsSync} from 'node:fs';
 import {delimiter,isAbsolute,join} from 'node:path';
 import {promisify} from 'node:util';
 import {label} from './pets.mjs';
+import {normalizeClient} from './clients.mjs';
 
 const run=promisify(execFile);
 const salt=randomBytes(32);
 const windowMs=30*60*1000;
 const clock=ms=>new Date(ms).toTimeString().slice(0,8);
-const appAliases={
-  'pi':'pi','pi-desktop':'pi','codex':'codex',
-  'claude':'claude','claude-code':'claude','dsh':'dsh'
-};
-const appName=value=>{
-  const key=String(value??'').toLowerCase();
-  return Object.hasOwn(appAliases,key)?appAliases[key]:null;
-};
+const appName=value=>normalizeClient(value);
 const sessionKey=(app,id)=>createHmac('sha256',salt).update(app+':'+id).digest('hex');
 
 function localProgram(){
@@ -69,14 +63,15 @@ export function parseUsage(csv,now=Date.now()){
   const groups=new Map();
   for(const fields of input){
     if(fields.length!==header.length)throw Error('喜鹊用量记录列数不符');
-    const app=appName(fields[agent]);
+    const client=appName(fields[agent]);
     const id=fields[session].trim();
-    if(!app||!id)continue;
+    if(!client||!id)continue;
+    const app=client.id;
     const at=Date.parse(fields[time]);
     if(!Number.isFinite(at))throw Error('喜鹊记录时间格式异常');
     if(at<now-windowMs||at>now)continue;
     const key=app+':'+id;
-    const group=groups.get(key)??{app,count:0,at:-Infinity};
+    const group=groups.get(key)??{app,label:client.label,count:0,at:-Infinity};
     group.count++;
     // The CLI returns newest first. Keep its first record for ties within one second.
     if(at>group.at){
@@ -85,8 +80,8 @@ export function parseUsage(csv,now=Date.now()){
     }
     groups.set(key,group);
   }
-  return Array.from(groups,([key,{app,count,at,code}])=>({
-    app,sessionId:createHmac('sha256',salt).update(key).digest('hex'),recentAt:at,
+  return Array.from(groups,([key,{app,label,count,at,code}])=>({
+    app,label,sessionId:createHmac('sha256',salt).update(key).digest('hex'),recentAt:at,
     state:result(code),project:`近 30 分钟 · ${count} 次请求`,
     title:`${clock(at).replace(':','时').replace(':','分')}秒 · ${code?'HTTP '+code:'无状态码'}`
   })).sort((a,b)=>b.recentAt-a.recentAt);
@@ -97,8 +92,9 @@ export function parseSessions(input,now=Date.now()){
   if(!Array.isArray(sessions))throw Error('喜鹊会话列表格式异常');
   const seen=new Set(),rows=[];
   for(const session of sessions){
-    const app=appName(session?.agent),id=typeof session?.id==='string'?session.id.trim():'';
-    if(!app||!id||id.length>256)continue;
+    const client=appName(session?.agent),id=typeof session?.id==='string'?session.id.trim():'';
+    if(!client||!id||id.length>256)continue;
+    const app=client.id;
     const at=Date.parse(session.last);
     if(!Number.isFinite(at)||at<now-windowMs||at>now)continue;
     const key=app+':'+id;
@@ -106,7 +102,7 @@ export function parseSessions(input,now=Date.now()){
     seen.add(key);
     const cwd=typeof session.cwd==='string'?session.cwd.trim():'';
     const project=label(cwd.replace(/[\\/]+$/,'').split(/[\\/]/).pop()||'',id,'');
-    rows.push({app,sessionId:sessionKey(app,id),recentAt:at,state:'unknown',project,title:'会话'});
+    rows.push({app,label:client.label,sessionId:sessionKey(app,id),recentAt:at,state:'unknown',project,title:'会话'});
   }
   return rows.sort((a,b)=>b.recentAt-a.recentAt);
 }

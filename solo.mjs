@@ -1,6 +1,6 @@
 import {label} from './pets.mjs';
+import {normalizeClient,clientLabel} from './clients.mjs';
 
-const clients={pi:0,codex:1,claude:2,dsh:3,opencode:4,openclaw:5};
 const priority={question:0,approval:1,failed:2,httpError:2,running:3,retrying:3,completed:4,
   stopped:5,limited:6,interrupted:7,noResult:8,unknown:9,httpOk:10};
 const safeName=(value,id,fallback)=>label(value,id,fallback);
@@ -13,42 +13,51 @@ export function createBubble(){
   return function assign(rows,page=0,actionFor){
     const unique=new Map();
     for(const row of rows){
-      const app=String(row.app??'').toLowerCase();
-      if(!Object.hasOwn(clients,app))continue;
+      const client=normalizeClient(row.app);
+      if(!client)continue;
+      const app=client.id;
       const id=String(row.sessionId??'');
       const title=projectName(row)||(row.title==='会话'?'':safeName(row.title,id,''));
       const fallback=/^\d{1,2}时\d{2}分\d{2}秒 · (?:HTTP \d{3}|无状态码)$/.test(title)
         ?'':title;
       const key=id?`${app}:${id}`:`${app}:${title}:${row.recentAt??''}`;
-      if(!unique.has(key))unique.set(key,{app,state:row.state||'unknown',recentAt:row.recentAt,
+      if(!unique.has(key))unique.set(key,{app,label:row.label||client.label,state:row.state||'unknown',recentAt:row.recentAt,
         id,source:row,title:fallback});
     }
-    const compare=(a,b)=>(clients[a.app]-clients[b.app])
+    // Smart order: whatever needs the human first, across every client,
+    // then failures, then work in flight, then finished business.
+    const rank=row=>Object.hasOwn(priority,row.state)?priority[row.state]:9;
+    const ordered=[...unique.values()].sort((a,b)=>(rank(a)-rank(b))
       ||((b.recentAt??0)-(a.recentAt??0))
+      ||a.label.localeCompare(b.label,'zh-CN')
       ||a.title.localeCompare(b.title,'zh-CN')
-      ||a.id.localeCompare(b.id);
-    const groups=new Map();
-    for(const row of unique.values()){
-      if(!groups.has(row.app))groups.set(row.app,[]);
-      groups.get(row.app).push(row);
-    }
-    const groupOrder=[...groups.keys()].sort((a,b)=>clients[a]-clients[b]);
-    for(const group of groups.values())group.sort(compare);
-    const ordered=[...groupOrder.map(app=>groups.get(app)[0]),
-      ...groupOrder.flatMap(app=>groups.get(app).slice(1))];
+      ||a.id.localeCompare(b.id));
     const titles=new Map();
     const lines=ordered.map(row=>{
-      if(row.title)return {app:row.app,state:row.state,title:row.title};
+      if(row.title)return {app:row.app,label:row.label,state:row.state,title:row.title};
       const next=(titles.get(row.app)??0)+1;titles.set(row.app,next);
-      return {app:row.app,state:row.state,title:`会话 ${String(next).padStart(2,'0')}`};
+      return {app:row.app,label:row.label,state:row.state,title:`会话 ${String(next).padStart(2,'0')}`};
     });
     const pages=Math.max(1,Math.ceil(lines.length/5));
     const current=Math.max(0,Math.min(Number.isInteger(page)?page:0,pages-1));
     const visible=lines.slice(current*5,(current+1)*5);
     if(actionFor)visible.forEach((line,i)=>{line.dismissId=actionFor(ordered[current*5+i].source)});
-    const state=[...unique.values()].filter(row=>Object.hasOwn(priority,row.state))
-      .sort((a,b)=>priority[a.state]-priority[b.state])[0]?.state??(lines.length?'unknown':'idle');
-    return {lines:visible,page:current,pages,state,
+    const state=ordered[0]?.state??'idle';
+    const all=[...unique.values()];
+    const count=states=>all.filter(row=>states.includes(row.state)).length;
+    const waiting=count(['question','approval']);
+    const failed=count(['failed','httpError']);
+    const working=count(['running','retrying']);
+    const done=count(['completed','httpOk']);
+    const parts=[];
+    if(waiting)parts.push(`${waiting} 等你`);
+    if(failed)parts.push(`${failed} 失败`);
+    if(working)parts.push(`${working} 运行中`);
+    if(done)parts.push(`${done} 已完成`);
+    const clientCount=new Set(all.map(row=>row.app)).size;
+    const summary=all.length?`${clientCount} 个客户端 · ${parts.join(' · ')||'暂无动态'}`:'';
+    return {lines:visible,page:current,pages,state,summary,
+      attention:waiting+failed,waiting,working,clientCount,
       more:Math.max(0,lines.length-5),total:lines.length};
   };
 }
@@ -84,7 +93,7 @@ export function soloDemo(){
   const nextItem=(app,state,project)=>item(app,state,project,'next');
   return {
     start:[item('pi','completed','个人预算'),item('codex','failed','桌宠汇总'),
-      item('claude','running','周报整理')],
+      item('claude','running','周报整理'),item('cursor','running','界面优化')],
     wait:[item('pi','completed','个人预算'),item('codex','approval','桌宠汇总'),
       item('claude','question','周报整理')],
     green:[item('pi','completed','个人预算'),item('codex','completed','桌宠汇总'),

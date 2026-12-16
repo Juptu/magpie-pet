@@ -14,15 +14,15 @@
 <main>
   <header class="masthead">
     <div>
-      <p class="eyebrow"><span class="brand-mark" aria-hidden="true"></span>喜鹊桌宠 <span class="version">0.6.1</span></p>
+      <p class="eyebrow"><span class="brand-mark" aria-hidden="true"></span>喜鹊桌宠 <span class="version">0.7.0</span></p>
       <h1>米粒和西瓜在桌边，<br>进展看得见。</h1>
     </div>
-    <p class="intro">在喜鹊里开关桌宠：3D 橘猫米粒，或戴西瓜帽的小狗西瓜。真实任务状态和近期请求结果同时在场，各自的含义说清楚。</p>
+    <p class="intro">在喜鹊里开关桌宠：2D 橘猫米粒、戴西瓜帽的小狗西瓜，或双宠同框。喜鹊聚合的各个客户端都会被认出来，等你处理的事排在最前面。</p>
   </header>
 
   <section class="companion" aria-label="桌宠控制">
     <div class="cat-wrap">
-      <svg class="preview preview-mili" viewBox="0 0 200 200" role="img" aria-label="米粒，一只 3D 橘猫">
+      <svg class="preview preview-mili" viewBox="0 0 200 200" role="img" aria-label="米粒，一只 2D 橘猫">
         <path d="M45 62 L58 18 L88 48 Z" fill="#f39c3d"/><path d="M155 62 L142 18 L112 48 Z" fill="#f39c3d"/>
         <path d="M54 54 L60 32 L76 48 Z" fill="#f49bb4"/><path d="M146 54 L140 32 L124 48 Z" fill="#f49bb4"/>
         <ellipse cx="100" cy="105" rx="68" ry="62" fill="#f39c3d"/>
@@ -37,7 +37,7 @@
         <path d="M58 162 Q100 182 142 162 L142 174 Q100 194 58 174 Z" fill="#0e7c6f"/>
         <circle cx="100" cy="180" r="10" fill="#f2c14e"/>
       </svg>
-      <svg class="preview preview-xigua" viewBox="0 0 200 200" role="img" aria-label="西瓜，一只戴西瓜帽的 3D 小狗" hidden>
+      <svg class="preview preview-xigua" viewBox="0 0 200 200" role="img" aria-label="西瓜，一只戴西瓜帽的 2D 小狗" hidden>
         <ellipse cx="38" cy="105" rx="22" ry="48" fill="#a96f3c" transform="rotate(10 38 105)"/>
         <ellipse cx="162" cy="105" rx="22" ry="48" fill="#a96f3c" transform="rotate(-10 162 105)"/>
         <ellipse cx="100" cy="105" rx="68" ry="62" fill="#f7e8cf"/>
@@ -58,7 +58,6 @@
         <path d="M62 166 L138 166 L100 196 Z" fill="#f4506b"/>
         <ellipse cx="92" cy="176" rx="3" ry="5" fill="#33302b"/><ellipse cx="108" cy="178" rx="3" ry="5" fill="#33302b"/>
       </svg>
-      <div class="cat preview preview-2d" role="img" aria-label="米粒，经典 2D 橘猫" hidden></div>
     </div>
     <div class="control">
       <p class="kicker">桌面伙伴</p>
@@ -70,9 +69,9 @@
       </div>
       <div class="character-picker" role="group" aria-label="选择桌宠角色">
         <span class="picker-label">角色</span>
-        <button type="button" class="character-option" data-character="mili" aria-pressed="true" disabled>米粒 · 3D 橘猫</button>
-        <button type="button" class="character-option" data-character="xigua" aria-pressed="false" disabled>西瓜 · 3D 小狗</button>
-        <button type="button" class="character-option" data-character="mili-2d" aria-pressed="false" disabled>米粒 · 经典 2D</button>
+        <button type="button" class="character-option" data-character="both" aria-pressed="true" disabled>双宠同框</button>
+        <button type="button" class="character-option" data-character="mili" aria-pressed="false" disabled>米粒 · 2D 橘猫</button>
+        <button type="button" class="character-option" data-character="xigua" aria-pressed="false" disabled>西瓜 · 2D 小狗</button>
       </div>
     </div>
     <p class="margin-note" aria-hidden="true">米粒和西瓜<br>不替你<br>回答问题</p>
@@ -103,7 +102,8 @@
         <div><p class="kicker">喜鹊告诉你</p><h2 id="gateway-heading">近期请求结果</h2></div>
       </div>
       <p class="metric"><span id="gateway-count">—</span><span class="unit">项请求记录</span></p>
-      <p class="muted">近 30 分钟，来自本机喜鹊用量记录。保留网关请求成功、失败、限流和中断的原始含义。</p>
+      <p class="muted">近 30 分钟，来自本机喜鹊用量记录。Codex、Claude、Cursor、OpenCode 等经喜鹊聚合的客户端都会识别，新客户端也不丢弃。</p>
+      <p id="gateway-clients" class="gateway-clients" aria-live="polite"></p>
       <div class="notice"><strong>请求成功，不等于任务完成。</strong><span>这里不能说明是否在等你回答、等待授权，或整轮是否已经结束。</span></div>
     </section>
 

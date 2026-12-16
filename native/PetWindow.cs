@@ -11,13 +11,12 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Windows.Media.Media3D;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 
 public sealed class PetWindow : Window {
     public class Slot { public string app, state, title, project; }
-    public class SoloLine { public string app, state, title, dismissId; }
+    public class SoloLine { public string app, label, state, title, dismissId; }
     public class Placement { public double anchorX, bottom; }
     public class Frame {
         public Slot[] slots;
@@ -25,8 +24,8 @@ public sealed class PetWindow : Window {
         public Placement placement;
         public string[] online;
         public bool demo, paused, solo;
-        public int more, step, total, page, pages, totalRows;
-        public string probe, action, magpie, character;
+        public int more, step, total, page, pages, totalRows, attention, waiting, working;
+        public string probe, action, magpie, character, summary;
     }
     const int ExStyle = -20, NoActivate = 0x08000000, ToolWindow = 0x80;
     [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr hwnd, int index);
@@ -64,13 +63,12 @@ public sealed class PetWindow : Window {
     readonly TextBlock soloCue = Label(12,Ink);
     readonly Border soloBadge = new Border();
     readonly Polygon soloTail = new Polygon();
-    readonly Image soloPicture = new Image();
-    Viewport3D soloViewport;
-    readonly Model3DGroup soloScene = new Model3DGroup();
-    readonly Grid soloPet = new Grid {Width=82,Height=81,HorizontalAlignment=HorizontalAlignment.Center};
+    readonly Grid soloPet = new Grid {Width=160,Height=150,HorizontalAlignment=HorizontalAlignment.Center};
     readonly Dictionary<string,MenuItem> characterMenu = new Dictionary<string,MenuItem>();
-    Pet3D.Rig miliRig, xiguaRig;
-    string character = "mili";
+    readonly TextBlock soloSummary = Label(12,Teal);
+    readonly TextBlock soloSleep = Label(15,"#7A9B94");
+    Pet2D.Rig miliRig, xiguaRig;
+    string character = "both";
     readonly TextBlock soloHeart = Label(21,"#BD254B"), soloEmpty = Label(13,Ink);
     readonly TextBlock mode = Label(12, Teal), detail = Label(12, Ink), overflow = Label(12, "#944309");
     readonly Dictionary<string,Button> buttons = new Dictionary<string,Button>();
@@ -139,28 +137,25 @@ public sealed class PetWindow : Window {
         menuActions.Add(action,item);petMenu.Items.Add(item);
     }
     string CharacterName(){
-        return character=="xigua"?"西瓜":"米粒";
+        return character=="xigua"?"西瓜":character=="both"?"米粒和西瓜":"米粒";
     }
     void SetCharacter(string next,bool notify){
-        if(next!="mili"&&next!="xigua"&&next!="mili-2d")return;
+        if(next=="mili-2d")next="mili";
+        if(next!="mili"&&next!="xigua"&&next!="both")return;
         character=next;
         ApplyCharacter();
         if(notify)Send(new {action="character",character=character});
+        if(frame!=null)ShowFrame(frame,true);
         Animate();
     }
     void ApplyCharacter(){
-        bool threeD=character!="mili-2d";
-        if(soloViewport!=null)soloViewport.Visibility=threeD?Visibility.Visible:Visibility.Collapsed;
-        soloPicture.Visibility=threeD?Visibility.Collapsed:Visibility.Visible;
-        soloScene.Children.Clear();
-        // Lights live in the scene group; re-add them after clearing pets.
-        var lights=new Model3DGroup();
-        lights.Children.Add(new AmbientLight(Color.FromRgb(150,150,150)));
-        lights.Children.Add(new DirectionalLight(Colors.White,new Vector3D(-0.55,-0.8,-1)));
-        lights.Children.Add(new DirectionalLight(Color.FromRgb(190,220,210),new Vector3D(0.8,-0.25,-0.6)));
-        soloScene.Children.Add(lights);
-        if(threeD&&miliRig!=null)
-            soloScene.Children.Add(character=="xigua"?xiguaRig.Root:miliRig.Root);
+        if(miliRig!=null)miliRig.Root.Visibility=character!="xigua"?Visibility.Visible:Visibility.Collapsed;
+        if(xiguaRig!=null)xiguaRig.Root.Visibility=character!="mili"?Visibility.Visible:Visibility.Collapsed;
+        if(miliRig!=null){
+            miliRig.Root.RenderTransformOrigin=new Point(0.5,1);
+            xiguaRig.Root.RenderTransformOrigin=new Point(0.5,1);
+        }
+        soloPet.Width=character=="both"?308:160;
         soloPet.ToolTip=CharacterName()+" · 轻点摸头，按住拖动，右键切换角色";
         foreach(var entry in characterMenu)entry.Value.IsChecked=entry.Key==character;
     }
@@ -212,13 +207,17 @@ public sealed class PetWindow : Window {
         cats.Children.Add(column);
     }
     void AddSoloPanel() {
-        Rows(soloPanel,130,7,81);
+        Rows(soloPanel,130,7,150);
         soloPanel.Visibility=Visibility.Collapsed;
         soloBubble.HorizontalAlignment=HorizontalAlignment.Center;
         soloBubble.VerticalAlignment=VerticalAlignment.Top;soloBubble.Padding=new Thickness(10,7,10,7);
         soloBubble.CornerRadius=new CornerRadius(12);soloBubble.Background=Paint("#F7F9F7");
         soloBubble.BorderBrush=Paint("#ABC6BE");soloBubble.BorderThickness=new Thickness(1);
         soloRows.Orientation=Orientation.Vertical;
+        soloSummary.TextAlignment=TextAlignment.Left;
+        soloSummary.Margin=new Thickness(2,0,0,5);
+        soloSummary.Visibility=Visibility.Collapsed;
+        soloRows.Children.Add(soloSummary);
         for(int i=0;i<5;i++){
             Grid row=new Grid {Height=21};
             ToolTipService.SetInitialShowDelay(row,300);ToolTipService.SetShowDuration(row,30000);
@@ -249,26 +248,28 @@ public sealed class PetWindow : Window {
         soloTail.Points=new PointCollection {new Point(0,0),new Point(14,0),new Point(7,7)};
         soloTail.Fill=Paint("#F7F9F7");soloTail.HorizontalAlignment=HorizontalAlignment.Center;
         soloTail.VerticalAlignment=VerticalAlignment.Top;Attach(soloPanel,soloTail,1);
-        soloPicture.Width=82;soloPicture.Height=81;
-        RenderOptions.SetBitmapScalingMode(soloPicture,BitmapScalingMode.HighQuality);
         soloHeart.Text="♥";soloHeart.HorizontalAlignment=HorizontalAlignment.Right;
         soloHeart.VerticalAlignment=VerticalAlignment.Top;soloHeart.Visibility=Visibility.Hidden;
-        // Transparent hit layer keeps drag/pet working over the 3D viewport,
-        // whose empty pixels do not hit-test on their own.
         var petHit=new Border {Background=Brushes.Transparent};
         petHit.MouseLeftButtonDown += delegate(object sender,MouseButtonEventArgs e){Press(e,0);};
-        soloPet.Children.Add(petHit);
-        miliRig=Pet3D.BuildMili();xiguaRig=Pet3D.BuildXigua();
-        soloViewport=Pet3D.CreateViewport(soloScene);
-        soloViewport.Width=82;soloViewport.Height=81;soloViewport.IsHitTestVisible=false;
-        soloPet.Children.Add(soloViewport);
-        soloPet.Children.Add(soloPicture);soloPet.Children.Add(soloHeart);
-        soloBadge.Child=soloCue;soloBadge.Width=20;soloBadge.Height=20;
-        soloBadge.CornerRadius=new CornerRadius(10);soloBadge.HorizontalAlignment=HorizontalAlignment.Right;
-        soloBadge.VerticalAlignment=VerticalAlignment.Top;soloBadge.Margin=new Thickness(0,5,0,0);
+        miliRig=Pet2D.BuildMili();xiguaRig=Pet2D.BuildXigua();
+        // Both pets share the stage; in 双宠同框 they stand side by side,
+        // slightly overlapping like they are posing for a photo.
+        miliRig.Root.HorizontalAlignment=HorizontalAlignment.Left;
+        xiguaRig.Root.HorizontalAlignment=HorizontalAlignment.Right;
+        miliRig.Root.IsHitTestVisible=false;xiguaRig.Root.IsHitTestVisible=false;
+        soloPet.Children.Add(miliRig.Root);soloPet.Children.Add(xiguaRig.Root);
+        soloPet.Children.Add(petHit);soloPet.Children.Add(soloHeart);
+        soloSleep.Text="Z z";soloSleep.HorizontalAlignment=HorizontalAlignment.Right;
+        soloSleep.VerticalAlignment=VerticalAlignment.Top;soloSleep.Margin=new Thickness(0,2,10,0);
+        soloSleep.Visibility=Visibility.Hidden;soloSleep.IsHitTestVisible=false;
+        soloPet.Children.Add(soloSleep);
+        soloBadge.Child=soloCue;soloBadge.MinWidth=22;soloBadge.Height=22;
+        soloBadge.Padding=new Thickness(6,1,6,2);
+        soloBadge.CornerRadius=new CornerRadius(11);soloBadge.HorizontalAlignment=HorizontalAlignment.Right;
+        soloBadge.VerticalAlignment=VerticalAlignment.Top;soloBadge.Margin=new Thickness(0,4,2,0);
         soloBadge.IsHitTestVisible=false;soloPet.Children.Add(soloBadge);
-        soloPicture.MouseLeftButtonDown += delegate(object sender,MouseButtonEventArgs e){Press(e,0);};
-        soloPet.ToolTip="米粒 · 轻点摸头，按住拖动，右键切换角色";
+        soloPet.ToolTip="米粒和西瓜 · 轻点摸头，按住拖动，右键切换角色";
         Attach(soloPanel,soloPet,2);
         ApplyCharacter();
     }
@@ -315,9 +316,9 @@ public sealed class PetWindow : Window {
         MenuAction("previous","上一页");MenuAction("forward","下一页");
         MenuAction("resetPosition","回到右下角");
         petMenu.Items.Add(new Separator());
-        CharacterMenuItem("mili","角色：米粒（3D 橘猫）");
-        CharacterMenuItem("xigua","角色：西瓜（3D 小狗）");
-        CharacterMenuItem("mili-2d","角色：米粒（经典 2D）");
+        CharacterMenuItem("both","角色：双宠同框（米粒+西瓜）");
+        CharacterMenuItem("mili","角色：米粒（2D 橘猫）");
+        CharacterMenuItem("xigua","角色：西瓜（2D 小狗）");
         petMenu.Items.Add(new Separator());MenuAction("exit","退出桌宠");
         ApplyCharacter();
         if(!String.IsNullOrEmpty(evidence))petMenu.Opacity=0;
@@ -364,38 +365,6 @@ public sealed class PetWindow : Window {
         ReleaseMouseCapture();
     }
     void Pet(int index) {affection[index]=21; Animate();}
-    // State-driven 3D pose: working bounces and paddles, waiting tilts the
-    // head, failure droops, completion and petting hop. 西瓜 wags faster.
-    void Animate3D(string state,bool happy) {
-        Pet3D.Rig rig=character=="xigua"?xiguaRig:miliRig;
-        if(rig==null)return;
-        double time=tick*0.05;
-        bool working=state=="running"||state=="retrying";
-        bool waiting=state=="question"||state=="approval";
-        bool done=state=="completed"||state=="httpOk";
-        bool down=state=="failed"||state=="httpError"||state=="stopped"||state=="unknown";
-        bool shaky=state=="limited"||state=="interrupted";
-        double speed=working?7.0:happy||done?5.0:2.0;
-        double bounce=working?Math.Abs(Math.Sin(time*speed))*0.09:
-            happy||done?Math.Abs(Math.Sin(time*speed))*0.16:
-            down?0:Math.Sin(time*speed)*0.025;
-        rig.Lift.OffsetY=bounce-(down?0.05:0);
-        rig.Lift.OffsetX=shaky?Math.Sin(time*26)*0.025:0;
-        rig.Yaw.Angle=Math.Sin(time*(working?3.2:1.1))*(working?14:8);
-        rig.Pitch.Angle=down?9:happy||done?-5:Math.Sin(time*1.7)*2;
-        rig.HeadTilt.Angle=waiting?13:down?-4:Math.Sin(time*0.9)*3.5;
-        rig.HeadTurn.Angle=waiting?Math.Sin(time*1.4)*16:Math.Sin(time*0.6)*7;
-        double wagSpeed=character=="xigua"?(working||happy||done?13:6):(working||happy?8:3.5);
-        rig.TailWag.Angle=Math.Sin(time*wagSpeed)*(character=="xigua"?30:18);
-        double flop=down?16:happy||done?-10:Math.Sin(time*speed)*5;
-        rig.EarLeftFlop.Angle=flop+(tick%140<4?-14:0);
-        rig.EarRightFlop.Angle=-flop;
-        double paddle=working?Math.Sin(time*speed)*26:happy||done?-32:0;
-        rig.PawLeftSwing.Angle=paddle;
-        rig.PawRightSwing.Angle=working?-paddle:paddle;
-        bool blink=tick%96<4&&!happy;
-        rig.EyeLeftBlink.ScaleY=rig.EyeRightBlink.ScaleY=blink?0.12:1;
-    }
     void Animate() {
         if(frame==null)return;
         for(int i=0;i<frame.slots.Length;i++) {
@@ -409,14 +378,16 @@ public sealed class PetWindow : Window {
                 pose=happy?1:state=="completed"||state=="httpOk"?1:
                     state=="failed"||state=="httpError"||state=="stopped"?4:
                     walking?2+(phase<5?1:0):rest&&phase>12?4:phase<2?1:0;
-                soloPicture.Source=art[0,pose];soloHeart.Visibility=happy?Visibility.Visible:Visibility.Hidden;
-                soloCue.Text=state=="question"||state=="approval"?"?":state=="failed"||state=="httpError"?"!":
+                soloHeart.Visibility=happy?Visibility.Visible:Visibility.Hidden;
+                int attention=frame==null?0:frame.attention;
+                soloCue.Text=attention>0?attention.ToString():
                     state=="completed"||state=="httpOk"?"✓":walking?"…":"";
                 soloBadge.Visibility=soloCue.Text.Length>0&&!happy?Visibility.Visible:Visibility.Hidden;
                 string[] palette=status.ContainsKey(state)?status[state]:status["unknown"];
                 soloBadge.Background=Paint(palette[2]);soloCue.Foreground=Paint(palette[1]);
-                soloPicture.RenderTransform=new TranslateTransform(0,walking?Math.Sin(phase*Math.PI/16)*0.8:0);
-                if(character!="mili-2d")Animate3D(state,happy);
+                soloSleep.Visibility=state=="idle"&&!happy&&tick%240>150?Visibility.Visible:Visibility.Hidden;
+                Pet2D.Animate(miliRig,state,happy,tick,0);
+                Pet2D.Animate(xiguaRig,state,happy,tick,0.7);
             }
             else {pictures[i].Source=art[i,pose];hearts[i].Visibility=happy?Visibility.Visible:Visibility.Hidden;}
             if(happy&&tick%3==0)affection[i]--;
@@ -439,17 +410,20 @@ public sealed class PetWindow : Window {
         if(app=="pi")return "PI";if(app=="codex")return "Codex";
         if(app=="claude")return "Claude";if(app=="dsh")return "DSH";
         if(app=="opencode")return "OpenCode";if(app=="openclaw")return "OpenClaw";
-        return "客户端";
+        if(String.IsNullOrEmpty(app))return "客户端";
+        return app.Length>16?app.Substring(0,16):app;
     }
     void ShowSoloLines() {
         SoloLine[] lines=frame.soloLines??new SoloLine[0];
         soloRows.Visibility=lines.Length==0?Visibility.Collapsed:Visibility.Visible;
         soloEmpty.Visibility=lines.Length==0?Visibility.Visible:Visibility.Collapsed;
+        soloSummary.Text=frame.summary??"";
+        soloSummary.Visibility=String.IsNullOrEmpty(frame.summary)?Visibility.Collapsed:Visibility.Visible;
         soloEmpty.Text=frame.magpie!=null&&frame.magpie.StartsWith("读取失败",StringComparison.Ordinal)?
             "读取失败 · 自动重试":frame.magpie!=null&&frame.magpie.StartsWith("读取中",StringComparison.Ordinal)?
             "正在读取喜鹊…":"暂无任务记录";
         for(int i=0;i<5;i++){
-            Grid row=(Grid)soloRows.Children[i];bool visible=i<lines.Length;
+            Grid row=(Grid)soloRows.Children[i+1];bool visible=i<lines.Length;
             row.Visibility=visible?Visibility.Visible:Visibility.Collapsed;
             Button dismiss=dismissButtons[i];
             string token=visible?lines[i].dismissId:null;
@@ -458,7 +432,7 @@ public sealed class PetWindow : Window {
             dismiss.Visibility=String.IsNullOrEmpty(token)?Visibility.Collapsed:Visibility.Visible;
             if(!visible)continue;
             SoloLine line=lines[i];string state=line.state??"unknown";
-            soloApps[i].Text=SoloApp(line.app);
+            soloApps[i].Text=String.IsNullOrEmpty(line.label)?SoloApp(line.app):line.label;
             soloTitles[i].Text=String.IsNullOrEmpty(line.title)?"会话":line.title;
             soloStates[i].Text=SoloState(state);soloLightColors[i]=SoloLight(state);
             soloLights[i].Fill=Paint(soloLightColors[i]);
@@ -487,20 +461,20 @@ public sealed class PetWindow : Window {
                 stateWidth=Math.Max(stateWidth,statusRow.DesiredSize.Width);
             }
             for(int i=0;i<5;i++){
-                Grid row=(Grid)soloRows.Children[i];
+                Grid row=(Grid)soloRows.Children[i+1];
                 row.ColumnDefinitions[0].Width=new GridLength(appWidth);
                 row.ColumnDefinitions[2].Width=new GridLength(stateWidth);
             }
             soloEmpty.Measure(new Size(Double.PositiveInfinity,Double.PositiveInfinity));
             double screenLimit=Math.Max(1,SystemParameters.WorkArea.Width-32);
-            double maximum=Math.Min(460,screenLimit),minimum=Math.Min(180,maximum);
+            double maximum=Math.Min(480,screenLimit),minimum=Math.Min(character=="both"?340:200,maximum);
             double requested=54+(soloCount>0?titleWidth+appWidth+stateWidth:soloEmpty.DesiredSize.Width);
             width=Math.Min(maximum,Math.Max(minimum,Math.Ceiling(requested)));
-            if(collapsed)width=Math.Min(104,screenLimit);
+            if(collapsed)width=Math.Min(character=="both"?324:176,screenLimit);
         }else width=Math.Max(local?380:update.demo?338:310,16+120*count);
-        double bubbleHeight=update.solo?Math.Max(44,soloCount*21+16):124;
+        double bubbleHeight=update.solo?Math.Max(44,soloCount*21+16+(String.IsNullOrEmpty(update.summary)?0:24)):124;
         double footer=update.solo?(collapsed?0:26):38;
-        double height=update.solo?(collapsed?89:bubbleHeight+114):194;
+        double height=update.solo?(collapsed?158:bubbleHeight+183):194;
         if(first||Width!=width||Height!=height) {
             double center=first?SystemParameters.WorkArea.Right-16-width/2:Left+Width/2;
             double bottom=first?SystemParameters.WorkArea.Bottom-16:Top+Height;
@@ -527,7 +501,7 @@ public sealed class PetWindow : Window {
         soloBubble.Visibility=soloTail.Visibility=collapsed?Visibility.Collapsed:Visibility.Visible;
         cats.Visibility=frame.solo?Visibility.Collapsed:Visibility.Visible;
         soloPanel.Visibility=frame.solo?Visibility.Visible:Visibility.Collapsed;
-        mode.Text=frame.solo?"单猫汇总":local ? "本地喜鹊" : frame.demo ? "演示  "+frame.step+"/"+frame.total : "实时";
+        mode.Text=frame.solo?"桌宠汇总":local ? "本地喜鹊" : frame.demo ? "演示  "+frame.step+"/"+frame.total : "实时";
         mode.ToolTip=local ? "显示喜鹊记录的最近一次请求结果。整轮任务进度请在原应用查看。" : null;
         if(frame.solo)detail.Text=frame.demo?(frame.paused?"已暂停":scenes[frame.step-1]):frame.totalRows+" 项"+
             (frame.pages>1?" · "+(frame.page+1)+"/"+frame.pages:"");
@@ -611,7 +585,7 @@ public sealed class PetWindow : Window {
         if(frame.action=="pet")Pet(0);
         else if(frame.action=="characterMili")SetCharacter("mili",true);
         else if(frame.action=="characterXigua")SetCharacter("xigua",true);
-        else if(frame.action=="character2d")SetCharacter("mili-2d",true);
+        else if(frame.action=="characterBoth")SetCharacter("both",true);
         else if(frame.action=="dismiss1"||frame.action=="dismiss2"){
             Button dismiss=dismissButtons[frame.action=="dismiss1"?0:1];
             if(dismiss.IsVisible)dismiss.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -661,7 +635,7 @@ public sealed class PetWindow : Window {
             count=count,width=Width,barWidth=bar.ActualWidth,summaryWidth=summary.ActualWidth,
             controlsWidth=controls.ActualWidth,fits=fits,tip=tip,
             heart=frame.solo?soloHeart.IsVisible:hearts[0].IsVisible,emptyMessage=soloEmpty.Text,
-            character=character,characterName=CharacterName(),threeD=character!="mili-2d",
+            character=character,characterName=CharacterName(),mode2d=true,petCount=character=="both"?2:1,summary=frame.summary,attention=frame.attention,
             demo=frame.demo,paused=frame.paused,mode=mode.Text,detail=detail.Text});
         if(frame.action=="exit")buttons["exit"].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     }

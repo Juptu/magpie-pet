@@ -16,7 +16,7 @@ const sample=header+line('28','dsh','PRIVATE_ID',200)+line('29','pi-desktop','PR
 
 test('local Magpie separates hosts, handles multiline CSV, and keeps only the latest HTTP result',()=>{
   const rows=parseUsage(sample,now);
-  assert.deepEqual(rows.map(r=>[r.app,r.state]),[['pi','limited'],['dsh','httpOk'],['dsh','interrupted']]);
+  assert.deepEqual(rows.map(r=>[r.app,r.state]),[['pi','limited'],['dsh','httpOk'],['dsh','interrupted'],['other','httpOk']]);
   const view=createBoard()(rows);
   assert.match(view.slots[1].title,/HTTP 200/);
   assert.match(view.slots[1].project,/2 次/);
@@ -46,7 +46,7 @@ test('a failed read clears results, a retry recovers, and close cancels pending 
   }});
   t.after(()=>source.close());
   await source.refresh();
-  assert.equal(source.rows().length,3);
+  assert.equal(source.rows().length,4);
   await source.refresh();
   assert.equal(source.rows().length,0);
   assert.match(source.summary(),/失败/);

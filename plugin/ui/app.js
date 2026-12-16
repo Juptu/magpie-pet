@@ -8,8 +8,8 @@ const hubEl=$('hub-state'),displayEl=$('display-count'),readingEl=$('reading'),n
 const settingsErrorEl=$('settings-error'),pairFileEl=$('pair-file'),pairMessageEl=$('pair-message');
 const characterEls=[...document.querySelectorAll('.character-option')];
 const previewEls={mili:document.querySelector('.preview-mili'),
-  xigua:document.querySelector('.preview-xigua'),'mili-2d':document.querySelector('.preview-2d')};
-const characterNames={mili:'米粒',xigua:'西瓜','mili-2d':'米粒'};
+  xigua:document.querySelector('.preview-xigua')};
+const characterNames={mili:'米粒',xigua:'西瓜',both:'米粒和西瓜'};
 const busy={control:false,setting:false,pair:false,disconnected:false};
 let latest;
 
@@ -43,7 +43,8 @@ function draw(data){
     el.setAttribute('aria-pressed',selected?'true':'false');
     el.classList.toggle('selected',selected);
   }
-  for(const [id,el] of Object.entries(previewEls))if(el)el.hidden=id!==data.character;
+  for(const [id,el] of Object.entries(previewEls))if(el)el.hidden=data.character!=='both'&&id!==data.character;
+  document.querySelector('.cat-wrap').classList.toggle('both',data.character==='both');
   summaryEl.textContent=data.summary||'连接后可打开桌面浮窗。';
   errorEl.textContent=data.error||'';
   errorEl.hidden=!data.error;
@@ -58,6 +59,9 @@ function draw(data){
       :info?.count?`未连接 · ${info.count} 项状态未知`:'未连接 · 暂无任务';
   }
   $('gateway-count').textContent=data.counts?data.counts.gateway:'—';
+  const gatewayClients=data.gatewayClients||[];
+  $('gateway-clients').textContent=gatewayClients.length
+    ?'已识别：'+gatewayClients.map(client=>`${client.label} ${client.count} 项`).join(' · '):'';
   hubEl.textContent=hubText[data.hub]||'等待读取';
   displayEl.textContent=data.counts?`真实任务 ${data.counts.live} 项 · 请求记录 ${data.counts.gateway} 项`
     :data.state==='stopped'?'桌宠关闭时暂停读取':'—';
