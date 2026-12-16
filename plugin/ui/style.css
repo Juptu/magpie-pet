@@ -191,7 +191,7 @@ footer span:first-child { max-width: 47em; }
 }
 
 /* Character picker: 2D 米粒, 2D 西瓜, or both side by side. */
-.preview { width: 166px; height: 166px; flex: none; animation: float 5.5s ease-in-out infinite; filter: drop-shadow(0 11px 10px rgba(0, 0, 0, .17)); transform-origin: 50% 100%; }
+.preview { object-fit: contain; width: 166px; height: 166px; flex: none; animation: float 5.5s ease-in-out infinite; filter: drop-shadow(0 11px 10px rgba(0, 0, 0, .17)); transform-origin: 50% 100%; }
 .preview[hidden] { display: none; }
 .character-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
 .picker-label { margin-right: 2px; color: var(--hero-muted); font-size: 12px; font-weight: 650; letter-spacing: .1em; }

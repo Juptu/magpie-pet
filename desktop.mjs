@@ -1,6 +1,9 @@
 import {spawn} from 'node:child_process';
 import {createInterface} from 'node:readline';
 import {join} from 'node:path';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {spriteBuffer} from './sprites.mjs';
 import {fileURLToPath} from 'node:url';
 import {createBoard} from './pets.mjs';
 import {createBubble,createTaskDismissals} from './solo.mjs';
@@ -21,7 +24,11 @@ export function openDesktop({hub,frames,output,stepMs=4200,solo=false,character,
   const args=['-NoProfile','-NonInteractive','-STA','-File',script];
   if(output)args.push('-Evidence',output);
   const shell=join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
-  const child=spawn(shell,args,{windowsHide:true,stdio:['pipe','pipe','pipe']});
+  const spriteDir=join(process.env.LOCALAPPDATA||tmpdir(),'DesktopTaskPet','sprites');
+  mkdirSync(spriteDir,{recursive:true});
+  for(const name of ['mili','xigua'])writeFileSync(join(spriteDir,name+'.png'),spriteBuffer(name));
+  const child=spawn(shell,args,{windowsHide:true,stdio:['pipe','pipe','pipe'],
+    env:{...process.env,MAGPIE_PET_SPRITES:spriteDir}});
   let count=solo?1:5,index=0,page=0,paused=false,last,interval,force,closing=false,windowReady=false,failure,diagnostic='';
   let currentCharacter=normalizeCharacter(character);
   const started=setTimeout(()=>fail(Error('桌宠窗口启动超时')),20000);

@@ -68,6 +68,7 @@ public sealed class PetWindow : Window {
     readonly TextBlock soloSummary = Label(12,Teal);
     readonly TextBlock soloSleep = Label(15,"#7A9B94");
     Pet2D.Rig miliRig, xiguaRig;
+    string spriteDir = "";
     string character = "both";
     readonly TextBlock soloHeart = Label(21,"#BD254B"), soloEmpty = Label(13,Ink);
     readonly TextBlock mode = Label(12, Teal), detail = Label(12, Ink), overflow = Label(12, "#944309");
@@ -207,7 +208,7 @@ public sealed class PetWindow : Window {
         cats.Children.Add(column);
     }
     void AddSoloPanel() {
-        Rows(soloPanel,130,7,150);
+        Rows(soloPanel,130,7,198);
         soloPanel.Visibility=Visibility.Collapsed;
         soloBubble.HorizontalAlignment=HorizontalAlignment.Center;
         soloBubble.VerticalAlignment=VerticalAlignment.Top;soloBubble.Padding=new Thickness(10,7,10,7);
@@ -252,7 +253,7 @@ public sealed class PetWindow : Window {
         soloHeart.VerticalAlignment=VerticalAlignment.Top;soloHeart.Visibility=Visibility.Hidden;
         var petHit=new Border {Background=Brushes.Transparent};
         petHit.MouseLeftButtonDown += delegate(object sender,MouseButtonEventArgs e){Press(e,0);};
-        miliRig=Pet2D.BuildMili();xiguaRig=Pet2D.BuildXigua();
+        miliRig=Pet2D.BuildMili(spriteDir);xiguaRig=Pet2D.BuildXigua(spriteDir);
         // Both pets share the stage; in 双宠同框 they stand side by side,
         // slightly overlapping like they are posing for a photo.
         miliRig.Root.HorizontalAlignment=HorizontalAlignment.Left;
@@ -269,12 +270,13 @@ public sealed class PetWindow : Window {
         soloBadge.CornerRadius=new CornerRadius(11);soloBadge.HorizontalAlignment=HorizontalAlignment.Right;
         soloBadge.VerticalAlignment=VerticalAlignment.Top;soloBadge.Margin=new Thickness(0,4,2,0);
         soloBadge.IsHitTestVisible=false;soloPet.Children.Add(soloBadge);
+        soloPet.LayoutTransform=new ScaleTransform(1.3,1.3);
         soloPet.ToolTip="米粒和西瓜 · 轻点摸头，按住拖动，右键切换角色";
         Attach(soloPanel,soloPet,2);
         ApplyCharacter();
     }
 
-    PetWindow(string sheet,string folder) {
+    PetWindow(string sheet,string folder,string sprites) {
         evidence=folder;
         Title="喜鹊桌宠"; WindowStyle=WindowStyle.None; ResizeMode=ResizeMode.NoResize;
         AllowsTransparency=true; Background=Brushes.Transparent; Topmost=true;
@@ -282,6 +284,7 @@ public sealed class PetWindow : Window {
         FontFamily=new FontFamily("Microsoft YaHei UI");
         WindowStartupLocation=WindowStartupLocation.Manual;
         if(!String.IsNullOrEmpty(evidence)) Opacity=0;
+        spriteDir=String.IsNullOrEmpty(sprites)?Path.GetDirectoryName(sheet):sprites;
         BitmapFrame atlas=BitmapFrame.Create(new Uri(sheet),BitmapCreateOptions.None,BitmapCacheOption.OnLoad);
         for(int i=0;i<5;i++)for(int pose=0;pose<5;pose++) {
             var tile = new CroppedBitmap(atlas,new Int32Rect(i*200,pose*200,200,200));
@@ -317,7 +320,7 @@ public sealed class PetWindow : Window {
         MenuAction("resetPosition","回到右下角");
         petMenu.Items.Add(new Separator());
         CharacterMenuItem("both","角色：双宠同框（米粒+西瓜）");
-        CharacterMenuItem("mili","角色：米粒（2D 橘猫）");
+        CharacterMenuItem("mili","角色：米粒（2D 白猫）");
         CharacterMenuItem("xigua","角色：西瓜（2D 小狗）");
         petMenu.Items.Add(new Separator());MenuAction("exit","退出桌宠");
         ApplyCharacter();
@@ -467,14 +470,14 @@ public sealed class PetWindow : Window {
             }
             soloEmpty.Measure(new Size(Double.PositiveInfinity,Double.PositiveInfinity));
             double screenLimit=Math.Max(1,SystemParameters.WorkArea.Width-32);
-            double maximum=Math.Min(480,screenLimit),minimum=Math.Min(character=="both"?340:200,maximum);
+            double maximum=Math.Min(540,screenLimit),minimum=Math.Min(character=="both"?424:224,maximum);
             double requested=54+(soloCount>0?titleWidth+appWidth+stateWidth:soloEmpty.DesiredSize.Width);
             width=Math.Min(maximum,Math.Max(minimum,Math.Ceiling(requested)));
-            if(collapsed)width=Math.Min(character=="both"?324:176,screenLimit);
+            if(collapsed)width=Math.Min(character=="both"?416:216,screenLimit);
         }else width=Math.Max(local?380:update.demo?338:310,16+120*count);
         double bubbleHeight=update.solo?Math.Max(44,soloCount*21+16+(String.IsNullOrEmpty(update.summary)?0:24)):124;
         double footer=update.solo?(collapsed?0:26):38;
-        double height=update.solo?(collapsed?158:bubbleHeight+183):194;
+        double height=update.solo?(collapsed?206:bubbleHeight+231):194;
         if(first||Width!=width||Height!=height) {
             double center=first?SystemParameters.WorkArea.Right-16-width/2:Left+Width/2;
             double bottom=first?SystemParameters.WorkArea.Bottom-16:Top+Height;
@@ -639,8 +642,8 @@ public sealed class PetWindow : Window {
             demo=frame.demo,paused=frame.paused,mode=mode.Text,detail=detail.Text});
         if(frame.action=="exit")buttons["exit"].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     }
-    public static void Run(string sheet,string evidence) {
-        PetWindow window=new PetWindow(sheet,evidence);
+    public static void Run(string sheet,string evidence,string sprites) {
+        PetWindow window=new PetWindow(sheet,evidence,sprites);
         window.Position(SystemParameters.WorkArea.Right-window.Width-16,SystemParameters.WorkArea.Bottom-window.Height-16);
         window.Show();Dispatcher.Run();
         if(Environment.ExitCode!=0)throw new Exception("桌宠数据流中断");

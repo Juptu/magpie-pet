@@ -17,4 +17,4 @@ $pet2d = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Pet2D.cs'), [Text.Enco
     -replace '(?m)^using [^;]+;\r?\n', ''
 $source = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'PetWindow.cs'), [Text.Encoding]::UTF8) + "`n" + $pet2d
 Add-Type -TypeDefinition $source -ReferencedAssemblies $references
-[PetWindow]::Run((Join-Path $PSScriptRoot 'cats.png'), $Evidence)
+[PetWindow]::Run((Join-Path $PSScriptRoot 'cats.png'), $Evidence, $env:MAGPIE_PET_SPRITES)

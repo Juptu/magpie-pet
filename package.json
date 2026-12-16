@@ -1,30 +1,93 @@
 {
   "name": "magpie-desktop-pet",
   "version": "0.7.0",
-  "description": "喜鹊桌宠：2D 橘猫米粒与小狗西瓜可单选或双宠同框，识别喜鹊聚合的各个客户端，按紧急程度汇总真实任务状态与请求结果",
+  "description": "喜鹊桌宠：2D 白猫米粒与白色小狗西瓜可单选或双宠同框，识别喜鹊聚合的各个客户端，按紧急程度汇总真实任务状态与请求结果",
   "main": "plugin/index.mjs",
-  "keywords": ["magpie-plugin", "magpie", "desktop-pet", "桌宠", "windows", "dsh", "pi-desktop"],
-  "repository": {"type": "git", "url": "git+https://github.com/Juptu/magpie-pet.git"},
+  "keywords": [
+    "magpie-plugin",
+    "magpie",
+    "desktop-pet",
+    "桌宠",
+    "windows",
+    "dsh",
+    "pi-desktop"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Juptu/magpie-pet.git"
+  },
   "homepage": "https://github.com/Juptu/magpie-pet#readme",
   "files": [
-    "plugin", "native/cats.png", "native/PetWindow.cs", "native/Pet2D.cs", "native/start.ps1", "README.md",
-    "characters.mjs", "characters.test.mjs", "clients.mjs",
-    "bridge.cjs", "build.mjs", "demo.mjs", "hub.mjs", "monitor.mjs",
-    "hub.test.mjs", "integration.test.mjs", "plugin.test.mjs",
-    "pets.mjs", "pets.test.mjs", "desktop.mjs", "desktop.test.mjs",
-    "magpie.mjs", "magpie.test.mjs", "solo.mjs", "solo.test.mjs",
-    "position.mjs", "position.test.mjs", "sync-soak.test.mjs", "sync-bench.mjs",
-    "pets-magpie.cmd", "pets-solo.cmd", "pets-solo-demo.cmd", "pets-demo.cmd", "pets-live.cmd",
-    "dsh/adapter.mjs", "dsh/adapter.test.mjs", "dsh/cordis.patch.yml", "dsh/icon.svg",
-    "dsh/index.js", "dsh/package.json", "dsh/locale/en.json", "dsh/locale/zh.json",
-    "pi/adapter.cjs", "pi/adapter.test.cjs", "pi/main.js", "pi/manifest.json"
+    "plugin",
+    "native/cats.png",
+    "native/PetWindow.cs",
+    "native/Pet2D.cs",
+    "native/start.ps1",
+    "README.md",
+    "characters.mjs",
+    "characters.test.mjs",
+    "clients.mjs",
+    "bridge.cjs",
+    "build.mjs",
+    "demo.mjs",
+    "hub.mjs",
+    "monitor.mjs",
+    "hub.test.mjs",
+    "integration.test.mjs",
+    "plugin.test.mjs",
+    "pets.mjs",
+    "pets.test.mjs",
+    "desktop.mjs",
+    "desktop.test.mjs",
+    "magpie.mjs",
+    "magpie.test.mjs",
+    "solo.mjs",
+    "solo.test.mjs",
+    "position.mjs",
+    "position.test.mjs",
+    "sync-soak.test.mjs",
+    "sync-bench.mjs",
+    "pets-magpie.cmd",
+    "pets-solo.cmd",
+    "pets-solo-demo.cmd",
+    "pets-demo.cmd",
+    "pets-live.cmd",
+    "dsh/adapter.mjs",
+    "dsh/adapter.test.mjs",
+    "dsh/cordis.patch.yml",
+    "dsh/icon.svg",
+    "dsh/index.js",
+    "dsh/package.json",
+    "dsh/locale/en.json",
+    "dsh/locale/zh.json",
+    "pi/adapter.cjs",
+    "pi/adapter.test.cjs",
+    "pi/main.js",
+    "pi/manifest.json",
+    "sprites.mjs"
   ],
   "magpie": {
-    "page": {"title": "Desktop Pet", "titles": {"zh": "喜鹊桌宠", "zh-TW": "喜鵲桌寵"}, "file": "plugin/page/index.html", "icon": "plugin/ui/icon.png", "service": {"port": 48737, "option": "port"}},
+    "page": {
+      "title": "Desktop Pet",
+      "titles": {
+        "zh": "喜鹊桌宠",
+        "zh-TW": "喜鵲桌寵"
+      },
+      "file": "plugin/page/index.html",
+      "icon": "plugin/ui/icon.png",
+      "service": {
+        "port": 48737,
+        "option": "port"
+      }
+    },
     "permissions": [],
-    "options": {"port": 48737}
+    "options": {
+      "port": 48737
+    }
   },
-  "engines": {"node": ">=24.2"},
+  "engines": {
+    "node": ">=24.2"
+  },
   "scripts": {
     "test": "node --test characters.test.mjs hub.test.mjs integration.test.mjs pets.test.mjs desktop.test.mjs magpie.test.mjs solo.test.mjs position.test.mjs plugin.test.mjs pi/adapter.test.cjs dsh/adapter.test.mjs",
     "test:soak": "node --test sync-soak.test.mjs",

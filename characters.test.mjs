@@ -33,7 +33,7 @@ test('native window draws both 2D pets bigger and offers them in the menu',()=>{
   assert.match(pet2d,/BuildXigua/);
   assert.doesNotMatch(pet2d,/Media3D|Viewport3D/);
   assert.match(window,/角色：双宠同框/);
-  assert.match(window,/角色：米粒（2D 橘猫）/);
+  assert.match(window,/角色：米粒（2D 白猫）/);
   assert.match(window,/角色：西瓜（2D 小狗）/);
   assert.match(start,/Pet2D\.cs/);
   assert.match(start,/-replace.*using/,'start.ps1 must strip Pet2D.cs using lines before concatenating');

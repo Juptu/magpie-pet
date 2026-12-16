@@ -8,12 +8,13 @@ import {openDesktop} from '../desktop.mjs';
 import {watchMagpie} from '../magpie.mjs';
 import {createMergedSource,validPair} from './source.mjs';
 import {isCharacter,normalizeCharacter} from '../characters.mjs';
+import {spriteBuffer} from '../sprites.mjs';
 
 const assets=new Map([
   ['app.js',[new URL('./ui/app.js',import.meta.url),'text/javascript; charset=utf-8']],
   ['style.css',[new URL('./ui/style.css',import.meta.url),'text/css; charset=utf-8']],
   ['icon.png',[new URL('./ui/icon.png',import.meta.url),'image/png']],
-  ['cats.png',[new URL('../native/cats.png',import.meta.url),'image/png']]
+  ['cats.png',[new URL('../native/cats.png',import.meta.url),'image/png']],
 ]);
 const startupError='无法启动桌宠，请检查 Windows PowerShell、WPF 是否可用后重试。';
 const sandboxCsp=(local,uiOrigin)=>{
@@ -220,6 +221,8 @@ export async function createPetService(options={}){
         const html=(await readFile(new URL('./ui/index.html',import.meta.url),'utf8')).replace('__PET_KEY__',token);
         res.writeHead(200,{'content-type':'text/html; charset=utf-8'});return res.end(html);
       }
+      const sprite=url.pathname.slice(1).match(/^(mili|xigua)\.png$/);
+      if(sprite){res.writeHead(200,{'content-type':'image/png'});return res.end(spriteBuffer(sprite[1]))}
       const asset=assets.get(url.pathname.slice(1));
       if(!asset)return json({error:'Not found'},404);
       res.writeHead(200,{'content-type':asset[1]});res.end(await readFile(asset[0]));
