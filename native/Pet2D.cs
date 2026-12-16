@@ -69,8 +69,8 @@ public static class Pet2D {
         double hop = working || happy || done ? Math.Abs(Math.Sin(time * speed)) : 0;
         double bounce = working ? hop * 8 : happy || done ? hop * 15 :
             down ? -3 : Math.Sin(time * speed) * 2;
-        rig.Lift.OffsetY = -bounce;
-        rig.Lift.OffsetX = shaky ? Math.Sin(time * 26) * 2.5 : 0;
+        rig.Lift.Y = -bounce;
+        rig.Lift.X = shaky ? Math.Sin(time * 26) * 2.5 : 0;
         double squashY, squashX;
         if(working || happy || done) {
             double air = Math.Sin(time * speed);
