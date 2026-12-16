@@ -65,16 +65,16 @@ public static class Pet2D {
             state == "stopped" || state == "unknown";
         bool shaky = state == "limited" || state == "interrupted";
         bool idle = state == "idle" || state == null;
-        double speed = (working ? 7.0 : happy || done ? 5.0 : 2.0) * (rig.Dog ? 1.15 : 1);
+        double speed = (working ? 3.2 : happy || done ? 5.0 : 2.0) * (rig.Dog ? 1.1 : 1);
         double hop = working || happy || done ? Math.Abs(Math.Sin(time * speed)) : 0;
-        double bounce = working ? hop * 8 : happy || done ? hop * 15 :
+        double bounce = working ? hop * 3 : happy || done ? hop * 15 :
             down ? -3 : Math.Sin(time * speed) * 2;
         rig.Lift.Y = -bounce;
         rig.Lift.X = shaky ? Math.Sin(time * 26) * 2.5 : 0;
         double squashY, squashX;
         if(working || happy || done) {
             double air = Math.Sin(time * speed);
-            squashY = 1 + air * 0.07 - (hop < 0.18 ? 0.09 : 0);
+            squashY = 1 + air * (working ? 0.025 : 0.07) - (hop < 0.18 ? (working ? 0.03 : 0.09) : 0);
             squashX = 1 - (squashY - 1) * 0.8;
         } else if(idle || down) {
             double wobble = Math.Sin(time * 2.2) * 0.018;
