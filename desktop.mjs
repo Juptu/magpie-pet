@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {spriteBuffer} from './sprites.mjs';
+import {icons} from './icons.mjs';
 import {fileURLToPath} from 'node:url';
 import {createBoard} from './pets.mjs';
 import {createBubble,createTaskDismissals} from './solo.mjs';
@@ -27,6 +28,9 @@ export function openDesktop({hub,frames,output,stepMs=4200,solo=false,character,
   const spriteDir=join(process.env.LOCALAPPDATA||tmpdir(),'DesktopTaskPet','sprites');
   mkdirSync(spriteDir,{recursive:true});
   for(const name of ['mili','xigua'])writeFileSync(join(spriteDir,name+'.png'),spriteBuffer(name));
+  mkdirSync(join(spriteDir,'icons'),{recursive:true});
+  for(const [name,data] of Object.entries(icons))
+    writeFileSync(join(spriteDir,'icons',name+'.png'),Buffer.from(data,'base64'));
   const child=spawn(shell,args,{windowsHide:true,stdio:['pipe','pipe','pipe'],
     env:{...process.env,MAGPIE_PET_SPRITES:spriteDir}});
   let count=solo?1:5,index=0,page=0,paused=false,last,interval,force,closing=false,windowReady=false,failure,diagnostic='';

@@ -84,6 +84,7 @@ public sealed class PetWindow : Window {
     readonly Ellipse[] soloLights = new Ellipse[5];
     readonly Button[] dismissButtons = new Button[5];
     readonly Border[] soloCards = new Border[5], soloAppPills = new Border[5], soloStatePills = new Border[5];
+    readonly Image[] soloAppIcons = new Image[5];
     readonly Border[] soloAccents = new Border[5];
     readonly string[] soloLightColors = new string[5];
     readonly string[] soloLineStates = new string[5];
@@ -237,10 +238,14 @@ public sealed class PetWindow : Window {
                 Margin=new Thickness(0,5,9,5),Background=Paint("#88949B")};
             soloApps[i]=Label(11,"#FFFFFF");soloApps[i].FontWeight=FontWeights.Bold;
             soloApps[i].TextAlignment=TextAlignment.Center;
+            soloAppIcons[i]=new Image {Width=15,Height=15,Margin=new Thickness(0,0,5,0),
+                VerticalAlignment=VerticalAlignment.Center,Visibility=Visibility.Collapsed};
+            RenderOptions.SetBitmapScalingMode(soloAppIcons[i],BitmapScalingMode.HighQuality);
+            StackPanel appInner=Row();appInner.Children.Add(soloAppIcons[i]);appInner.Children.Add(soloApps[i]);
             soloAppPills[i]=new Border {CornerRadius=new CornerRadius(9),
                 Background=Paint("#0E7C6F"),Padding=new Thickness(8,3,8,3),
                 Margin=new Thickness(0,0,10,0),VerticalAlignment=VerticalAlignment.Center,
-                Child=soloApps[i]};
+                Child=appInner};
             soloTitles[i]=Label(13,Ink);soloTitles[i].FontWeight=FontWeights.SemiBold;
             soloTitles[i].TextAlignment=TextAlignment.Left;
             soloTitles[i].VerticalAlignment=VerticalAlignment.Center;
@@ -446,27 +451,27 @@ public sealed class PetWindow : Window {
     // distinguishable at a glance; unknown clients hash to a stable colour.
     string[] SoloClientStyle(string app,string label) {
         string key=(app??"").ToLowerInvariant();
-        if(key.Contains("codex")||key.Contains("chatgpt"))return new[]{"#111827","◆"};
-        if(key.Contains("claude"))return new[]{"#C15F3C","✳"};
-        if(key.Contains("cursor"))return new[]{"#2563EB","➤"};
-        if(key=="pi"||key.Contains("pi-"))return new[]{"#7C3AED","π"};
-        if(key.Contains("dsh")||key.Contains("deepseek"))return new[]{"#4D6BFE","≈"};
-        if(key.Contains("opencode"))return new[]{"#059669","⌘"};
-        if(key.Contains("openclaw"))return new[]{"#DC2626","Ψ"};
-        if(key.Contains("gemini"))return new[]{"#4285F4","✦"};
-        if(key.Contains("copilot"))return new[]{"#6B7280","◎"};
-        if(key.Contains("windsurf"))return new[]{"#0EA5A4","〰"};
-        if(key.Contains("trae"))return new[]{"#16A34A","▲"};
-        if(key.Contains("cline"))return new[]{"#9333EA","⬡"};
-        if(key.Contains("aider"))return new[]{"#B45309","✎"};
-        if(key.Contains("zed"))return new[]{"#334155","Z"};
-        if(key.Contains("qwen"))return new[]{"#615CED","Q"};
-        if(key.Contains("workbuddy")||key.Contains("codebuddy"))return new[]{"#F59E0B","☺"};
-        if(key.Contains("magpie")||key.Contains("喜鹊"))return new[]{"#0E7C6F","✿"};
+        if(key.Contains("codex")||key.Contains("chatgpt"))return new[]{"#111827","◆","codex"};
+        if(key.Contains("claude"))return new[]{"#C15F3C","✳","claude"};
+        if(key.Contains("cursor"))return new[]{"#2563EB","➤","cursor"};
+        if(key=="pi"||key.Contains("pi-"))return new[]{"#7C3AED","π","pi"};
+        if(key.Contains("dsh")||key.Contains("deepseek"))return new[]{"#4D6BFE","≈","dsh"};
+        if(key.Contains("opencode"))return new[]{"#059669","⌘",""};
+        if(key.Contains("openclaw"))return new[]{"#DC2626","Ψ",""};
+        if(key.Contains("gemini"))return new[]{"#4285F4","✦","gemini"};
+        if(key.Contains("copilot"))return new[]{"#6B7280","◎","copilot"};
+        if(key.Contains("windsurf"))return new[]{"#0EA5A4","〰","windsurf"};
+        if(key.Contains("trae"))return new[]{"#16A34A","▲",""};
+        if(key.Contains("cline"))return new[]{"#9333EA","⬡",""};
+        if(key.Contains("aider"))return new[]{"#B45309","✎",""};
+        if(key.Contains("zed"))return new[]{"#334155","Z","zed"};
+        if(key.Contains("qwen"))return new[]{"#615CED","Q","qwen"};
+        if(key.Contains("workbuddy")||key.Contains("codebuddy"))return new[]{"#F59E0B","☺",""};
+        if(key.Contains("magpie")||key.Contains("喜鹊"))return new[]{"#0E7C6F","✿",""};
         string[] palette={"#0E7C6F","#2563EB","#7C3AED","#C2410C","#BE185D","#0369A1","#15803D","#A16207"};
         int hash=0;foreach(char c in key)hash=(hash*31+c)%997;
         string initial=String.IsNullOrEmpty(label)?"?":label.Substring(0,1).ToUpperInvariant();
-        return new[]{palette[Math.Abs(hash)%palette.Length],initial};
+        return new[]{palette[Math.Abs(hash)%palette.Length],initial,""};
     }
     string SoloApp(string app) {
         if(app=="pi")return "PI";if(app=="codex")return "Codex";
@@ -498,7 +503,20 @@ public sealed class PetWindow : Window {
             soloApps[i].Text=String.IsNullOrEmpty(line.label)?SoloApp(line.app):line.label;
             string[] clientStyle=SoloClientStyle(line.app,soloApps[i].Text);
             soloAppPills[i].Background=Paint(clientStyle[0]);
-            soloApps[i].Text=clientStyle[1]+" "+soloApps[i].Text;
+            string iconFile=clientStyle.Length>2&&clientStyle[2].Length>0?
+                Path.Combine(spriteDir,"icons",clientStyle[2]+".png"):"";
+            if(iconFile.Length>0&&File.Exists(iconFile)){
+                if(soloAppIcons[i].Tag as string!=iconFile){
+                    var bitmap=new BitmapImage();bitmap.BeginInit();
+                    bitmap.UriSource=new Uri(iconFile);bitmap.CacheOption=BitmapCacheOption.OnLoad;
+                    bitmap.EndInit();bitmap.Freeze();
+                    soloAppIcons[i].Source=bitmap;soloAppIcons[i].Tag=iconFile;
+                }
+                soloAppIcons[i].Visibility=Visibility.Visible;
+            }else{
+                soloAppIcons[i].Visibility=Visibility.Collapsed;
+                soloApps[i].Text=clientStyle[1]+" "+soloApps[i].Text;
+            }
             soloTitles[i].Text=String.IsNullOrEmpty(line.title)?"会话":line.title;
             soloStates[i].Text=SoloState(state);soloLightColors[i]=SoloLight(state);soloLineStates[i]=state;
             soloLights[i].Fill=Paint(soloLightColors[i]);

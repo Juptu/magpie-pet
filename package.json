@@ -64,7 +64,8 @@
     "pi/adapter.test.cjs",
     "pi/main.js",
     "pi/manifest.json",
-    "sprites.mjs"
+    "sprites.mjs",
+    "icons.mjs"
   ],
   "magpie": {
     "page": {
