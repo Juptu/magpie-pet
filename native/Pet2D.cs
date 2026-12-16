@@ -9,7 +9,8 @@ using System.Windows.Shapes;
 // glossy highlights, big sparkly eyes, and squash-and-stretch animation so
 // they feel like plush toys that bounce. 米粒 is a chibi orange cat with a
 // teal collar and bell; 西瓜 is a cream puppy with floppy ears, a
-// watermelon cap and bandana. No image files, crisp at the larger size.
+// 西瓜 is just the puppy's name: floppy ears, eye patch, tongue out and a
+// blue collar with a bone tag, no watermelon props. No image files.
 public static class Pet2D {
     public sealed class Rig {
         public Canvas Root;
@@ -166,7 +167,6 @@ public static class Pet2D {
         Brush fur = Plush("#FFF6E3", "#F9EBCB", "#EFD3A4");
         const string tan = "#D9A05F", brown = "#B07B45",
             cream = "#FFFBF2", pink = "#F7A8BC", outline = "#D3A96A";
-        const string melon = "#35B06A", melonDark = "#1F7A43", flesh = "#F95D78";
         rig.Tail = Layer(rig.Root, 110, 118, out rig.TailWag);
         Curve((Canvas)rig.Tail, "M108,122 C138,114 146,82 132,56", "#F3DFAE", 18);
         Curve((Canvas)rig.Tail, "M138,74 C136,66 134,60 132,56", tan, 16);
@@ -202,26 +202,18 @@ public static class Pet2D {
         Curve(head, "M80,112 L80,124", "#E56B8C", 3);
         Oval(head, 34, 82, 22, 13, "#B3F7A8BC");
         Oval(head, 104, 82, 22, 13, "#B3F7A8BC");
-        var cap = new Canvas {Width = 160, Height = 150};
-        cap.RenderTransform = new RotateTransform(-13, 98, 34);
-        head.Children.Add(cap);
-        Curve(cap, "M56,42 A44,32 0 0 1 144,42 Z", melonDark, 3,
-            Plush("#5CC98A", melon, "#23854E"));
-        Curve(cap, "M65,42 A35,24 0 0 1 135,42 Z", cream, 1, Paint(cream));
-        Curve(cap, "M72,42 A28,18 0 0 1 128,42 Z", "#D63A55", 1,
-            Plush("#FF93A8", flesh, "#E8435F"));
-        Gloss(cap, 82, 20, 26, 10);
-        Oval(cap, 88, 27, 5, 8, "#33302B");
-        Oval(cap, 102, 22, 5, 8, "#33302B");
-        Oval(cap, 114, 29, 5, 8, "#33302B");
-        Curve(cap, "M96,12 Q92,3 83,2", melonDark, 5);
-        Curve(rig.Root, "M46,104 Q80,124 114,104 L114,113 Q80,133 46,113 Z",
-            melonDark, 2.5, Plush("#2AA88F", melonDark, "#145C31"));
-        Blob(rig.Root, "M56,116 L104,116 Q92,134 80,145 Q68,134 56,116 Z",
-            Plush("#FF93A8", flesh, "#E8435F"), "#D63A55");
-        Oval(rig.Root, 68, 123, 5, 8, "#33302B");
-        Oval(rig.Root, 86, 125, 5, 8, "#33302B");
-        Oval(rig.Root, 77, 133, 5, 8, "#33302B");
+        Curve(head, "M66,30 Q74,14 86,20 Q80,28 84,34 Q74,36 66,30 Z",
+            "#C48A45", 2.5, Plush("#EFC088", tan, "#C48A45"));
+        Curve(rig.Root, "M46,104 Q80,124 114,104 L114,115 Q80,135 46,115 Z",
+            "#2B5EA7", 2.5, Plush("#6FA8E8", "#3E7CC4", "#2B5EA7"));
+        var bone = new Canvas {Width = 160, Height = 150};
+        bone.RenderTransform = new RotateTransform(-18, 80, 126);
+        rig.Root.Children.Add(bone);
+        Curve(bone, "M70,118 L90,118", "#FFFFFF", 9);
+        Oval(bone, 64, 111, 11, 11, "#FFFFFF", "#D8C9AE");
+        Oval(bone, 64, 119, 11, 11, "#FFFFFF", "#D8C9AE");
+        Oval(bone, 85, 111, 11, 11, "#FFFFFF", "#D8C9AE");
+        Oval(bone, 85, 119, 11, 11, "#FFFFFF", "#D8C9AE");
         return rig;
     }
 
