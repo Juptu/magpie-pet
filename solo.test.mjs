@@ -369,3 +369,11 @@ test('the WPF bubble separates loading, read failure and no records, and colors 
   assert.deepEqual(states.lights,['#FF169865','#FFD64853','#FFF28A26','#FFF28A26','#FF88949B']);
   await win.stop();
 });
+
+test('bubble title can show project name or session name',()=>{
+  const bubble=createBubble();
+  const rows=[{app:'codex',state:'running',project:'magpie-pet',title:'优化气泡',sessionId:'s1',recentAt:1}];
+  assert.equal(bubble(rows,0,undefined,'project').lines[0].title,'magpie-pet');
+  assert.equal(bubble(rows,0,undefined,'session').lines[0].title,'优化气泡');
+  assert.equal(bubble(rows).lines[0].title,'magpie-pet');
+});

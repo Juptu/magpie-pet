@@ -55,11 +55,12 @@ export async function createPetService(options={}){
     pairFile:options.pairFile??[pairFile,bundledPair],usage
   }));
   let window,source,state='stopped',error='',opening,closing,shuttingDown=false,autoTimer,settingsError='';
-  const settings={autoStart:false,character:normalizeCharacter()};
+  const settings={autoStart:false,character:normalizeCharacter(),titleMode:'project'};
   try{
     const saved=JSON.parse(await readFile(settingsFile,'utf8'));
     settings.autoStart=saved?.autoStart===true;
     settings.character=normalizeCharacter(saved?.character);
+    settings.titleMode=saved?.titleMode==='session'?'session':'project';
   }catch(readFailure){
     if(readFailure?.code!=='ENOENT')settingsError='启动设置未能读取，已使用默认值（不跟随启动）。';
   }
@@ -67,11 +68,11 @@ export async function createPetService(options={}){
   function status(){
     const report=source?.report?.();
     return {state,summary:source?.summary()??'桌宠关闭时暂停读取',count:source?.rows().length??0,error,
-      autoStart:settings.autoStart,character:settings.character,settingsError,...report};
+      autoStart:settings.autoStart,character:settings.character,titleMode:settings.titleMode,settingsError,...report};
   }
   async function saveSettings(){
     await saveAtomically(settingsFile,JSON.stringify(
-      {autoStart:settings.autoStart,character:settings.character}));
+      {autoStart:settings.autoStart,character:settings.character,titleMode:settings.titleMode}));
   }
   function failed(message=startupError){error=message;state='error'}
   function observeDone(owned){
@@ -102,7 +103,7 @@ export async function createPetService(options={}){
       try{
         created=await sourceFactory();source=created;
         if(shuttingDown)throw Error('Service closing');
-        owned=openWindow({hub:created,solo:true,character:settings.character,
+        owned=openWindow({hub:created,solo:true,character:settings.character,titleMode:settings.titleMode,
           onCharacter:next=>{
             if(!isCharacter(next)||next===settings.character)return;
             settings.character=next;
@@ -169,7 +170,8 @@ export async function createPetService(options={}){
         if(!authorized(req))return json({error:'Unauthorized'},401);
         if(url.pathname==='/api/status'&&req.method==='GET')return json(status());
         const characterRoute=url.pathname.match(/^\/api\/character\/([a-z0-9-]+)$/);
-        if(!characterRoute&&!['/api/open','/api/close','/api/autostart/on','/api/autostart/off','/api/pair'].includes(url.pathname))return json({error:'Not found'},404);
+        const titleRoute=url.pathname.match(/^\/api\/title\/(project|session)$/);
+        if(!characterRoute&&!titleRoute&&!['/api/open','/api/close','/api/autostart/on','/api/autostart/off','/api/pair'].includes(url.pathname))return json({error:'Not found'},404);
         if(req.method!=='POST')return json({error:'Method not allowed'},405);
         if(url.pathname==='/api/pair'){
           if(!req.headers['content-type']?.startsWith('application/json'))return json({error:'Content type must be application/json'},415);
@@ -197,6 +199,16 @@ export async function createPetService(options={}){
             settingsError='无法保存角色选择，请检查本地应用数据目录是否可写后重试。';
             return json(status(),503)}
           window?.setCharacter?.(settings.character);
+          return json(status());
+        }
+        if(titleRoute){
+          const previous=settings.titleMode;
+          settings.titleMode=titleRoute[1];
+          try{await saveSettings();settingsError=''}
+          catch{settings.titleMode=previous;
+            settingsError='无法保存显示设置，请检查本地应用数据目录是否可写后重试。';
+            return json(status(),503)}
+          window?.setTitleMode?.(settings.titleMode);
           return json(status());
         }
         if(url.pathname.startsWith('/api/autostart/')){

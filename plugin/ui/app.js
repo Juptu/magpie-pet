@@ -6,7 +6,8 @@ const stateEl=$('state'),summaryEl=$('summary'),errorEl=$('error');
 const openEl=$('open'),closeEl=$('close'),autoEl=$('autostart'),autoLabel=$('auto-label');
 const hubEl=$('hub-state'),displayEl=$('display-count'),readingEl=$('reading'),noteEl=$('diagnostic-note');
 const settingsErrorEl=$('settings-error'),pairFileEl=$('pair-file'),pairMessageEl=$('pair-message');
-const characterEls=[...document.querySelectorAll('.character-option')];
+const characterEls=[...document.querySelectorAll('.character-option:not(.title-option)')];
+const titleEls=[...document.querySelectorAll('.title-option')];
 const previewEls={mili:document.querySelector('.pet-mili'),
   xigua:document.querySelector('.pet-xigua')};
 const characterNames={mili:'米粒',xigua:'西瓜',both:'米粒和西瓜'};
@@ -32,6 +33,7 @@ function syncControls(){
   closeEl.disabled=blocked||!['running','starting'].includes(state);
   autoEl.disabled=blocked;
   for(const el of characterEls)el.disabled=blocked;
+  for(const el of titleEls)el.disabled=blocked;
   pairFileEl.disabled=blocked;
   document.querySelector('.file-button').classList.toggle('disabled',pairFileEl.disabled);
 }
@@ -45,6 +47,11 @@ function draw(data){
   }
   for(const [id,el] of Object.entries(previewEls))if(el)el.hidden=data.character!=='both'&&id!==data.character;
   document.querySelector('.cat-wrap').classList.toggle('both',data.character==='both');
+  for(const el of titleEls){
+    const selected=el.dataset.title===(data.titleMode||'project');
+    el.setAttribute('aria-pressed',selected?'true':'false');
+    el.classList.toggle('selected',selected);
+  }
   summaryEl.textContent=data.summary||'连接后可打开桌面浮窗。';
   errorEl.textContent=data.error||'';
   errorEl.hidden=!data.error;
@@ -154,6 +161,18 @@ async function chooseCharacter(id){
 }
 for(const el of characterEls)
   el.addEventListener('click',()=>void chooseCharacter(el.dataset.character));
+async function chooseTitle(mode){
+  if(latest?.titleMode===mode)return;
+  busy.setting=true;syncControls();
+  try{
+    const {response,data}=await request(`api/title/${mode}`,{method:'POST'});
+    if(typeof data.state!=='string')throw Error('status');
+    busy.setting=false;draw(data);
+    if(!response.ok&&!data.settingsError)throw Error('status');
+  }catch{busy.setting=false;disconnected()}
+}
+for(const el of titleEls)
+  el.addEventListener('click',()=>void chooseTitle(el.dataset.title));
 openEl.addEventListener('click',()=>void command('api/open'));
 closeEl.addEventListener('click',()=>void command('api/close'));
 autoEl.addEventListener('click',()=>void toggleAuto());

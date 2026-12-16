@@ -10,14 +10,15 @@ const projectName=row=>{
 };
 
 export function createBubble(){
-  return function assign(rows,page=0,actionFor){
+  return function assign(rows,page=0,actionFor,titleMode='project'){
     const unique=new Map();
     for(const row of rows){
       const client=normalizeClient(row.app);
       if(!client)continue;
       const app=client.id;
       const id=String(row.sessionId??'');
-      const title=projectName(row)||(row.title==='会话'?'':safeName(row.title,id,''));
+      const session=row.title==='会话'?'':safeName(row.title,id,'');
+      const title=titleMode==='session'?(session||projectName(row)):(projectName(row)||session);
       const fallback=/^\d{1,2}时\d{2}分\d{2}秒 · (?:HTTP \d{3}|无状态码)$/.test(title)
         ?'':title;
       const key=id?`${app}:${id}`:`${app}:${title}:${row.recentAt??''}`;
