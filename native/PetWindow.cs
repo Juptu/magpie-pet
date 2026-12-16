@@ -314,7 +314,7 @@ public sealed class PetWindow : Window {
         FontFamily=new FontFamily("Microsoft YaHei UI");
         WindowStartupLocation=WindowStartupLocation.Manual;
         if(!String.IsNullOrEmpty(evidence)) Opacity=0;
-        spriteDir=String.IsNullOrEmpty(sprites)?Path.GetDirectoryName(sheet):sprites;
+        spriteDir=String.IsNullOrEmpty(sprites)?System.IO.Path.GetDirectoryName(sheet):sprites;
         BitmapFrame atlas=BitmapFrame.Create(new Uri(sheet),BitmapCreateOptions.None,BitmapCacheOption.OnLoad);
         for(int i=0;i<5;i++)for(int pose=0;pose<5;pose++) {
             var tile = new CroppedBitmap(atlas,new Int32Rect(i*200,pose*200,200,200));
@@ -504,7 +504,7 @@ public sealed class PetWindow : Window {
             string[] clientStyle=SoloClientStyle(line.app,soloApps[i].Text);
             soloAppPills[i].Background=Paint(clientStyle[0]);
             string iconFile=clientStyle.Length>2&&clientStyle[2].Length>0?
-                Path.Combine(spriteDir,"icons",clientStyle[2]+".png"):"";
+                System.IO.Path.Combine(spriteDir,"icons",clientStyle[2]+".png"):"";
             if(iconFile.Length>0&&File.Exists(iconFile)){
                 if(soloAppIcons[i].Tag as string!=iconFile){
                     var bitmap=new BitmapImage();bitmap.BeginInit();

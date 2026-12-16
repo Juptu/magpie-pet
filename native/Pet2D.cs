@@ -38,7 +38,7 @@ public static class Pet2D {
         rig.Root.Children.Add(shadow);
         var bitmap = new BitmapImage();
         bitmap.BeginInit();
-        bitmap.UriSource = new Uri(Path.Combine(folder, file));
+        bitmap.UriSource = new Uri(System.IO.Path.Combine(folder, file));
         bitmap.CacheOption = BitmapCacheOption.OnLoad;
         bitmap.EndInit();
         bitmap.Freeze();
