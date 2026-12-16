@@ -251,7 +251,7 @@ public sealed class PetWindow : Window {
             soloTitles[i].VerticalAlignment=VerticalAlignment.Center;
             soloTitles[i].TextTrimming=TextTrimming.CharacterEllipsis;
             StackPanel state=Row();state.HorizontalAlignment=HorizontalAlignment.Right;state.Margin=new Thickness(8,0,0,0);
-            soloLights[i]=new Ellipse {Width=7,Height=7,Margin=new Thickness(0,0,4,0),VerticalAlignment=VerticalAlignment.Center};
+            soloLights[i]=new Ellipse {Width=9,Height=9,Margin=new Thickness(0,0,4,0),VerticalAlignment=VerticalAlignment.Center};
             soloStates[i]=Label(10.5,Ink);soloStates[i].FontWeight=FontWeights.Bold;
             soloStates[i].TextAlignment=TextAlignment.Left;
             StackPanel pillInner=Row();pillInner.Children.Add(soloLights[i]);pillInner.Children.Add(soloStates[i]);
@@ -425,9 +425,10 @@ public sealed class PetWindow : Window {
                 // waiting, done and failed stay steady so they read as final.
                 for(int r=0;r<5;r++){
                     bool breathing=soloLineStates[r]=="running"||soloLineStates[r]=="retrying";
-                    double pulse=0.45+0.55*(0.5+0.5*Math.Sin(tick*0.11+r*0.9));
+                    double pulse=0.2+0.8*(0.5+0.5*Math.Sin(tick*0.11+r*0.9));
                     soloLights[r].Opacity=breathing?pulse:1;
-                    soloAccents[r].Opacity=breathing?0.55+0.45*pulse:1;
+                    soloAccents[r].Opacity=breathing?0.35+0.65*pulse:1;
+                    soloStatePills[r].Opacity=breathing?0.65+0.35*pulse:1;
                 }
             }
             else {pictures[i].Source=art[i,pose];hearts[i].Visibility=happy?Visibility.Visible:Visibility.Hidden;}
