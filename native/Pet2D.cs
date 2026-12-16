@@ -89,7 +89,7 @@ public static class Pet2D {
         return eye;
     }
     static void Gloss(Canvas parent, double x, double y, double w, double h) {
-        Ellipse gloss = Oval(parent, x, y, w, h, "#59FFFFFF");
+        Ellipse gloss = Oval(parent, x, y, w, h, "#40FFFFFF");
         gloss.RenderTransform = new RotateTransform(-24, x + w / 2, y + h / 2);
     }
     static Rig NewRig(bool dog) {
@@ -142,7 +142,7 @@ public static class Pet2D {
         Blob((Canvas)rig.EarRight, "M115,50 Q113,28 103,22 Q94,28 91,42 Q104,50 115,50 Z",
             Paint(pink), pink);
         Oval(head, 28, 26, 104, 88, fur, outline);
-        Gloss(head, 44, 34, 34, 16);
+        Gloss(head, 46, 36, 26, 12);
         Curve(head, "M60,36 L60,52 M80,32 L80,50 M100,36 L100,52", dark, 7);
         Oval(head, 50, 72, 60, 40, Plush("#FFFBF2", cream, "#F5DFC2"));
         rig.EyeLeft = Eye(head, 46, 54);
@@ -150,8 +150,8 @@ public static class Pet2D {
         Blob(head, "M72,84 Q80,79 88,84 Q86,93 80,95 Q74,93 72,84 Z",
             Paint("#F27D9B"), "#E56B8C");
         Curve(head, "M80,95 Q73,103 64,98 M80,95 Q87,103 96,98", "#A05A34", 3.5);
-        Oval(head, 34, 80, 22, 13, "#8CF7A8BC");
-        Oval(head, 104, 80, 22, 13, "#8CF7A8BC");
+        Oval(head, 34, 80, 22, 13, "#B3F7A8BC");
+        Oval(head, 104, 80, 22, 13, "#B3F7A8BC");
         Curve(head, "M14,78 L42,85 M16,95 L42,91 M146,78 L118,85 M144,95 L118,91",
             "#FFFFFF", 3.5);
         Curve(rig.Root, "M46,104 Q80,124 114,104 L114,115 Q80,135 46,115 Z",
@@ -189,7 +189,7 @@ public static class Pet2D {
             Plush("#C99A63", brown, "#8A5A2E"), "#8A5A2E");
         earR.RenderTransform = new RotateTransform(-11, 131, 44);
         Oval(head, 28, 26, 104, 88, fur, outline);
-        Gloss(head, 44, 34, 34, 16);
+        Gloss(head, 46, 36, 26, 12);
         Oval(head, 36, 44, 46, 50, Plush("#EFC088", tan, "#C48A45"));
         Oval(head, 48, 70, 64, 44, Plush("#FFFFFF", cream, "#F3E4C8"));
         rig.EyeLeft = Eye(head, 46, 52);
@@ -200,8 +200,8 @@ public static class Pet2D {
         Curve(head, "M70,107 L90,107 L90,122 Q80,131 70,122 Z", "#D63A55", 2.5,
             Plush("#FFB3C2", "#F78CA5", "#EE6B8C"));
         Curve(head, "M80,112 L80,124", "#E56B8C", 3);
-        Oval(head, 34, 82, 22, 13, "#8CF7A8BC");
-        Oval(head, 104, 82, 22, 13, "#8CF7A8BC");
+        Oval(head, 34, 82, 22, 13, "#B3F7A8BC");
+        Oval(head, 104, 82, 22, 13, "#B3F7A8BC");
         var cap = new Canvas {Width = 160, Height = 150};
         cap.RenderTransform = new RotateTransform(-13, 98, 34);
         head.Children.Add(cap);
@@ -217,11 +217,11 @@ public static class Pet2D {
         Curve(cap, "M96,12 Q92,3 83,2", melonDark, 5);
         Curve(rig.Root, "M46,104 Q80,124 114,104 L114,113 Q80,133 46,113 Z",
             melonDark, 2.5, Plush("#2AA88F", melonDark, "#145C31"));
-        Blob(rig.Root, "M54,110 L106,110 Q92,132 80,144 Q68,132 54,110 Z",
+        Blob(rig.Root, "M56,116 L104,116 Q92,134 80,145 Q68,134 56,116 Z",
             Plush("#FF93A8", flesh, "#E8435F"), "#D63A55");
-        Oval(rig.Root, 68, 118, 5, 8, "#33302B");
-        Oval(rig.Root, 86, 120, 5, 8, "#33302B");
-        Oval(rig.Root, 77, 129, 5, 8, "#33302B");
+        Oval(rig.Root, 68, 123, 5, 8, "#33302B");
+        Oval(rig.Root, 86, 125, 5, 8, "#33302B");
+        Oval(rig.Root, 77, 133, 5, 8, "#33302B");
         return rig;
     }
 
