@@ -7,8 +7,8 @@ const openEl=$('open'),closeEl=$('close'),autoEl=$('autostart'),autoLabel=$('aut
 const hubEl=$('hub-state'),displayEl=$('display-count'),readingEl=$('reading'),noteEl=$('diagnostic-note');
 const settingsErrorEl=$('settings-error'),pairFileEl=$('pair-file'),pairMessageEl=$('pair-message');
 const characterEls=[...document.querySelectorAll('.character-option')];
-const previewEls={mili:document.querySelector('.preview-mili'),
-  xigua:document.querySelector('.preview-xigua')};
+const previewEls={mili:document.querySelector('.pet-mili'),
+  xigua:document.querySelector('.pet-xigua')};
 const characterNames={mili:'米粒',xigua:'西瓜',both:'米粒和西瓜'};
 const busy={control:false,setting:false,pair:false,disconnected:false};
 let latest;
@@ -159,3 +159,13 @@ closeEl.addEventListener('click',()=>void command('api/close'));
 autoEl.addEventListener('click',()=>void toggleAuto());
 pairFileEl.addEventListener('change',()=>void importPair());
 void refresh();setInterval(refresh,2000);
+
+// Panel pets are alive: click to pet, they hop and a heart floats up.
+for(const pet of document.querySelectorAll('.pet')){
+  pet.addEventListener('click',()=>{
+    pet.classList.remove('petted');void pet.offsetWidth;pet.classList.add('petted');
+    const heart=document.createElement('span');heart.className='heart';heart.textContent='♥';
+    heart.style.left=(38+Math.random()*24)+'%';pet.append(heart);
+    setTimeout(()=>heart.remove(),1100);
+  });
+}

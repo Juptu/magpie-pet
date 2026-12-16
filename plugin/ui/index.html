@@ -22,8 +22,14 @@
 
   <section class="companion" aria-label="桌宠控制">
     <div class="cat-wrap">
-      <img class="preview preview-mili" src="mili.png" alt="米粒，一只白色长毛猫">
-      <img class="preview preview-xigua" src="xigua.png" alt="西瓜，一只白色马尔济斯小狗" hidden>
+      <figure class="pet pet-mili">
+        <img class="preview preview-mili" src="mili.png" alt="米粒，一只白色长毛猫">
+        <figcaption>米粒</figcaption>
+      </figure>
+      <figure class="pet pet-xigua" hidden>
+        <img class="preview preview-xigua" src="xigua.png" alt="西瓜，一只白色马尔济斯小狗">
+        <figcaption>西瓜</figcaption>
+      </figure>
     </div>
     <div class="control">
       <p class="kicker">桌面伙伴</p>
@@ -35,9 +41,9 @@
       </div>
       <div class="character-picker" role="group" aria-label="选择桌宠角色">
         <span class="picker-label">角色</span>
-        <button type="button" class="character-option" data-character="both" aria-pressed="true" disabled>双宠同框</button>
-        <button type="button" class="character-option" data-character="mili" aria-pressed="false" disabled>米粒 · 2D 白猫</button>
-        <button type="button" class="character-option" data-character="xigua" aria-pressed="false" disabled>西瓜 · 2D 小狗</button>
+        <button type="button" class="character-option" data-character="both" aria-pressed="true" disabled><img src="mili.png" alt=""><img src="xigua.png" alt="">双宠同框</button>
+        <button type="button" class="character-option" data-character="mili" aria-pressed="false" disabled><img src="mili.png" alt="">米粒</button>
+        <button type="button" class="character-option" data-character="xigua" aria-pressed="false" disabled><img src="xigua.png" alt="">西瓜</button>
       </div>
     </div>
     <p class="margin-note" aria-hidden="true">米粒和西瓜<br>不替你<br>回答问题</p>
