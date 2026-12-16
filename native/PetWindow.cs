@@ -442,6 +442,32 @@ public sealed class PetWindow : Window {
         if(state=="approval")return "#FFFFBF43";
         return "#FF88949B";
     }
+    // Each desktop client gets its own colour and glyph so rows are
+    // distinguishable at a glance; unknown clients hash to a stable colour.
+    string[] SoloClientStyle(string app,string label) {
+        string key=(app??"").ToLowerInvariant();
+        if(key.Contains("codex")||key.Contains("chatgpt"))return new[]{"#111827","◆"};
+        if(key.Contains("claude"))return new[]{"#C15F3C","✳"};
+        if(key.Contains("cursor"))return new[]{"#2563EB","➤"};
+        if(key=="pi"||key.Contains("pi-"))return new[]{"#7C3AED","π"};
+        if(key.Contains("dsh")||key.Contains("deepseek"))return new[]{"#4D6BFE","≈"};
+        if(key.Contains("opencode"))return new[]{"#059669","⌘"};
+        if(key.Contains("openclaw"))return new[]{"#DC2626","Ψ"};
+        if(key.Contains("gemini"))return new[]{"#4285F4","✦"};
+        if(key.Contains("copilot"))return new[]{"#6B7280","◎"};
+        if(key.Contains("windsurf"))return new[]{"#0EA5A4","〰"};
+        if(key.Contains("trae"))return new[]{"#16A34A","▲"};
+        if(key.Contains("cline"))return new[]{"#9333EA","⬡"};
+        if(key.Contains("aider"))return new[]{"#B45309","✎"};
+        if(key.Contains("zed"))return new[]{"#334155","Z"};
+        if(key.Contains("qwen"))return new[]{"#615CED","Q"};
+        if(key.Contains("workbuddy")||key.Contains("codebuddy"))return new[]{"#F59E0B","☺"};
+        if(key.Contains("magpie")||key.Contains("喜鹊"))return new[]{"#0E7C6F","✿"};
+        string[] palette={"#0E7C6F","#2563EB","#7C3AED","#C2410C","#BE185D","#0369A1","#15803D","#A16207"};
+        int hash=0;foreach(char c in key)hash=(hash*31+c)%997;
+        string initial=String.IsNullOrEmpty(label)?"?":label.Substring(0,1).ToUpperInvariant();
+        return new[]{palette[Math.Abs(hash)%palette.Length],initial};
+    }
     string SoloApp(string app) {
         if(app=="pi")return "PI";if(app=="codex")return "Codex";
         if(app=="claude")return "Claude";if(app=="dsh")return "DSH";
@@ -470,6 +496,9 @@ public sealed class PetWindow : Window {
             if(!visible)continue;
             SoloLine line=lines[i];string state=line.state??"unknown";
             soloApps[i].Text=String.IsNullOrEmpty(line.label)?SoloApp(line.app):line.label;
+            string[] clientStyle=SoloClientStyle(line.app,soloApps[i].Text);
+            soloAppPills[i].Background=Paint(clientStyle[0]);
+            soloApps[i].Text=clientStyle[1]+" "+soloApps[i].Text;
             soloTitles[i].Text=String.IsNullOrEmpty(line.title)?"会话":line.title;
             soloStates[i].Text=SoloState(state);soloLightColors[i]=SoloLight(state);soloLineStates[i]=state;
             soloLights[i].Fill=Paint(soloLightColors[i]);
