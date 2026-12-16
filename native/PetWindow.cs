@@ -86,6 +86,7 @@ public sealed class PetWindow : Window {
     readonly Border[] soloCards = new Border[5], soloAppPills = new Border[5], soloStatePills = new Border[5];
     readonly Border[] soloAccents = new Border[5];
     readonly string[] soloLightColors = new string[5];
+    readonly string[] soloLineStates = new string[5];
     readonly int[] affection = new int[5];
     readonly DispatcherTimer motion = new DispatcherTimer();
     readonly string evidence;
@@ -415,6 +416,14 @@ public sealed class PetWindow : Window {
                 soloSleep.Visibility=state=="idle"&&!happy&&tick%240>150?Visibility.Visible:Visibility.Hidden;
                 Pet2D.Animate(miliRig,state,happy,tick,0);
                 Pet2D.Animate(xiguaRig,state,happy,tick,0.7);
+                // Breathing light only while a task is actually running;
+                // waiting, done and failed stay steady so they read as final.
+                for(int r=0;r<5;r++){
+                    bool breathing=soloLineStates[r]=="running"||soloLineStates[r]=="retrying";
+                    double pulse=0.45+0.55*(0.5+0.5*Math.Sin(tick*0.11+r*0.9));
+                    soloLights[r].Opacity=breathing?pulse:1;
+                    soloAccents[r].Opacity=breathing?0.55+0.45*pulse:1;
+                }
             }
             else {pictures[i].Source=art[i,pose];hearts[i].Visibility=happy?Visibility.Visible:Visibility.Hidden;}
             if(happy&&tick%3==0)affection[i]--;
@@ -462,7 +471,7 @@ public sealed class PetWindow : Window {
             SoloLine line=lines[i];string state=line.state??"unknown";
             soloApps[i].Text=String.IsNullOrEmpty(line.label)?SoloApp(line.app):line.label;
             soloTitles[i].Text=String.IsNullOrEmpty(line.title)?"会话":line.title;
-            soloStates[i].Text=SoloState(state);soloLightColors[i]=SoloLight(state);
+            soloStates[i].Text=SoloState(state);soloLightColors[i]=SoloLight(state);soloLineStates[i]=state;
             soloLights[i].Fill=Paint(soloLightColors[i]);
             soloAccents[i].Background=Paint(soloLightColors[i]);
             bool waiting=state=="question"||state=="approval";

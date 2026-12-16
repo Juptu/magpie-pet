@@ -48,7 +48,7 @@ function draw(data){
   for(const [id,el] of Object.entries(previewEls))if(el)el.hidden=data.character!=='both'&&id!==data.character;
   document.querySelector('.cat-wrap').classList.toggle('both',data.character==='both');
   for(const el of titleEls){
-    const selected=el.dataset.title===(data.titleMode||'project');
+    const selected=el.dataset.title===(data.titleMode||'session');
     el.setAttribute('aria-pressed',selected?'true':'false');
     el.classList.toggle('selected',selected);
   }

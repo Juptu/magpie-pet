@@ -10,7 +10,7 @@ const projectName=row=>{
 };
 
 export function createBubble(){
-  return function assign(rows,page=0,actionFor,titleMode='project'){
+  return function assign(rows,page=0,actionFor,titleMode='session'){
     const unique=new Map();
     for(const row of rows){
       const client=normalizeClient(row.app);

@@ -375,5 +375,5 @@ test('bubble title can show project name or session name',()=>{
   const rows=[{app:'codex',state:'running',project:'magpie-pet',title:'优化气泡',sessionId:'s1',recentAt:1}];
   assert.equal(bubble(rows,0,undefined,'project').lines[0].title,'magpie-pet');
   assert.equal(bubble(rows,0,undefined,'session').lines[0].title,'优化气泡');
-  assert.equal(bubble(rows).lines[0].title,'magpie-pet');
+  assert.equal(bubble(rows).lines[0].title,'优化气泡');
 });

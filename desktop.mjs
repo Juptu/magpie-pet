@@ -14,7 +14,7 @@ const sequence=['start','wait','green','next','terminal','unloaded'];
 const script=fileURLToPath(new URL('./native/start.ps1',import.meta.url));
 
 // The window owns no listener or pairing data. Only display fields cross stdin.
-export function openDesktop({hub,frames,output,stepMs=4200,solo=false,character,onCharacter,titleMode='project',
+export function openDesktop({hub,frames,output,stepMs=4200,solo=false,character,onCharacter,titleMode='session',
   positionFile=(output||frames||!process.env.LOCALAPPDATA)?undefined:join(process.env.LOCALAPPDATA,'DesktopTaskPet','position.json')}){
   if(Boolean(hub)===Boolean(frames))throw Error('需要一个实时或演示数据源');
   const board=createBoard(),bubble=createBubble(),dismissals=createTaskDismissals();
@@ -31,7 +31,7 @@ export function openDesktop({hub,frames,output,stepMs=4200,solo=false,character,
     env:{...process.env,MAGPIE_PET_SPRITES:spriteDir}});
   let count=solo?1:5,index=0,page=0,paused=false,last,interval,force,closing=false,windowReady=false,failure,diagnostic='';
   let currentCharacter=normalizeCharacter(character);
-  let currentTitleMode=titleMode==='session'?'session':'project';
+  let currentTitleMode=titleMode==='project'?'project':'session';
   const started=setTimeout(()=>fail(Error('桌宠窗口启动超时')),20000);
   let resolveReady,rejectReady,readyClosed=false;
   const ready=new Promise((resolve,reject)=>{resolveReady=resolve;rejectReady=reject});

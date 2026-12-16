@@ -275,7 +275,7 @@ test('autostart is opt-in, persists across plugin restarts and does not reopen a
   const c=await client(service);assert.equal((await c.status()).autoStart,false);
   assert.equal((await fetch(c.base+'api/autostart/on',{method:'POST'})).status,401);
   assert.equal((await c.request('api/autostart/on','POST')).status,200);
-  assert.deepEqual(JSON.parse(readFileSync(paths.settingsFile)),{autoStart:true,character:'both',titleMode:'project'});
+  assert.deepEqual(JSON.parse(readFileSync(paths.settingsFile)),{autoStart:true,character:'both',titleMode:'session'});
   assert.equal(service.status().state,'stopped');await service.close();
   service=await createPetService(options);await service.open();
   assert.equal(service.status().autoStart,true);assert.equal(service.status().state,'running');
@@ -371,11 +371,11 @@ test('character choice persists, switches the live window and survives autostart
   assert.equal((await chosen.json()).character,'xigua');
   assert.equal(switchedTo,'xigua');
   assert.deepEqual(JSON.parse(readFileSync(paths.settingsFile)),
-    {autoStart:false,character:'xigua',titleMode:'project'});
+    {autoStart:false,character:'xigua',titleMode:'session'});
   // Saving autostart must not erase the character, and vice versa.
   await c.request('api/autostart/on','POST');
   assert.deepEqual(JSON.parse(readFileSync(paths.settingsFile)),
-    {autoStart:true,character:'xigua',titleMode:'project'});
+    {autoStart:true,character:'xigua',titleMode:'session'});
   await service.stop();await service.close();
   service=await createPetService(options);
   assert.equal(service.status().character,'xigua');
@@ -387,5 +387,5 @@ test('character choice persists, switches the live window and survives autostart
   await new Promise(resolve=>setTimeout(resolve,20));
   assert.equal(service.status().character,'both');
   assert.deepEqual(JSON.parse(readFileSync(paths.settingsFile)),
-    {autoStart:true,character:'both',titleMode:'project'});
+    {autoStart:true,character:'both',titleMode:'session'});
 });

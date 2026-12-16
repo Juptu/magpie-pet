@@ -55,12 +55,12 @@ export async function createPetService(options={}){
     pairFile:options.pairFile??[pairFile,bundledPair],usage
   }));
   let window,source,state='stopped',error='',opening,closing,shuttingDown=false,autoTimer,settingsError='';
-  const settings={autoStart:false,character:normalizeCharacter(),titleMode:'project'};
+  const settings={autoStart:false,character:normalizeCharacter(),titleMode:'session'};
   try{
     const saved=JSON.parse(await readFile(settingsFile,'utf8'));
     settings.autoStart=saved?.autoStart===true;
     settings.character=normalizeCharacter(saved?.character);
-    settings.titleMode=saved?.titleMode==='session'?'session':'project';
+    settings.titleMode=saved?.titleMode==='project'?'project':'session';
   }catch(readFailure){
     if(readFailure?.code!=='ENOENT')settingsError='启动设置未能读取，已使用默认值（不跟随启动）。';
   }
