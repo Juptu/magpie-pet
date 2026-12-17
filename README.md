@@ -76,3 +76,4 @@ npm.cmd run bench:sync
 包名 `magpie-desktop-pet`。首次发布需维护者在本机仓库根目录执行 `npm publish --access public`（账号开了暂存发布的话，还要在 npmjs.com 批准暂存版），然后在 npmjs.com 给该包绑定 Trusted Publisher（`Juptu` / `magpie-pet` / `publish-npm.yml`），并把 `docs/publish-npm.yml.example` 复制为 `.github/workflows/publish-npm.yml`。之后每次改版本号推 GitHub、打 `v*` 标签，Actions 会自动测试并发布到 npm，喜鹊里更新插件即可拿到新版，不用再手动覆盖目录。
 
 注意：发布到 npm 后包内代码即公开（GitHub 仓库仍可保持私有）；发布包按 `package.json` 的 `files` 白名单打包，不含 `.private`、配对文件和任何密钥。
+
