@@ -42,9 +42,9 @@ public static class Pet2D {
         bitmap.CacheOption = BitmapCacheOption.OnLoad;
         bitmap.EndInit();
         bitmap.Freeze();
-        var image = new Image {Source = bitmap, Width = 154, Height = 146,
+        var image = new Image {Source = bitmap, Width = 138, Height = 132,
             Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Bottom};
-        Canvas.SetLeft(image, 3); Canvas.SetTop(image, 2);
+        Canvas.SetLeft(image, 11); Canvas.SetTop(image, 12);
         RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
         rig.Root.Children.Add(image);
         return rig;
