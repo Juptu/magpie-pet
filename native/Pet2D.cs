@@ -64,26 +64,42 @@ public static class Pet2D {
         bool down = state == "failed" || state == "httpError" ||
             state == "stopped" || state == "unknown";
         bool shaky = state == "limited" || state == "interrupted";
-        bool idle = state == "idle" || state == null;
-        double speed = (working ? 3.2 : happy || done ? 5.0 : 2.0) * (rig.Dog ? 1.1 : 1);
-        double hop = working || happy || done ? Math.Abs(Math.Sin(time * speed)) : 0;
-        double bounce = working ? hop * 3 : happy || done ? hop * 15 :
-            down ? -3 : Math.Sin(time * speed) * 2;
+        // Layered life: slow breathing, gentle sway, weight shifting,
+        // and an occasional curious head tilt, all at different periods
+        // so the motion never looks like a metronome.
+        double breath = Math.Sin(time * 1.7) * 0.014 + Math.Sin(time * 0.63) * 0.006;
+        double sway = Math.Sin(time * 0.9) * 1.6 + Math.Sin(time * 0.37) * 1.1;
+        double shift = Math.Sin(time * 0.53) * 2.2;
+        double curious = Math.Pow(Math.Max(0, Math.Sin(time * 0.21)), 6) * 6;
+        double bounce = 0, squashY = 1 + breath, tilt = sway + curious;
+        if(working) {
+            // Focused little bob with an uneven rhythm, like typing along.
+            double bob = Math.Sin(time * 3.1) + Math.Sin(time * 5.3) * 0.35;
+            bounce = Math.Max(0, bob) * 1.8;
+            squashY += Math.Sin(time * 3.1) * 0.02;
+            tilt = sway * 0.6 + Math.Sin(time * 1.55) * 2.2;
+            shift *= 0.5;
+        } else if(happy || done) {
+            // Hop with anticipation: crouch, spring up stretched, land soft.
+            double cycle = (time * 0.9) % 1.0;
+            if(cycle < 0.25) {squashY = 1 - Math.Sin(cycle / 0.25 * Math.PI) * 0.1; bounce = 0;}
+            else if(cycle < 0.62) {
+                double air = Math.Sin((cycle - 0.25) / 0.37 * Math.PI);
+                bounce = air * 16; squashY = 1 + air * 0.06;
+            } else if(cycle < 0.8) {
+                squashY = 1 - Math.Sin((cycle - 0.62) / 0.18 * Math.PI) * 0.08; bounce = 0;
+            }
+            tilt = Math.Sin(time * 2.8) * 4;
+        } else if(waiting) {
+            tilt = 6 + Math.Sin(time * 1.3) * 2.5;
+            bounce = Math.Max(0, Math.Sin(time * 2.6)) * 1.2;
+        } else if(down) {
+            tilt = 3.5 + sway * 0.3; squashY = 0.985 + breath * 0.5; bounce = -2;
+        }
         rig.Lift.Y = -bounce;
-        rig.Lift.X = shaky ? Math.Sin(time * 26) * 2.5 : 0;
-        double squashY, squashX;
-        if(working || happy || done) {
-            double air = Math.Sin(time * speed);
-            squashY = 1 + air * (working ? 0.025 : 0.07) - (hop < 0.18 ? (working ? 0.03 : 0.09) : 0);
-            squashX = 1 - (squashY - 1) * 0.8;
-        } else if(idle || down) {
-            double wobble = Math.Sin(time * 2.2) * 0.018;
-            squashY = 1 + wobble;
-            squashX = 1 - wobble * 0.8;
-        } else {squashY = 1; squashX = 1;}
+        rig.Lift.X = shaky ? Math.Sin(time * 26) * 2.5 : shift;
         rig.Squash.ScaleY = squashY;
-        rig.Squash.ScaleX = squashX;
-        rig.Tilt.Angle = waiting ? 7 : down ? 4 :
-            happy || done ? Math.Sin(time * speed) * 5 : Math.Sin(time * 0.9) * 2;
+        rig.Squash.ScaleX = 1 - (squashY - 1) * 0.75;
+        rig.Tilt.Angle = tilt;
     }
 }
