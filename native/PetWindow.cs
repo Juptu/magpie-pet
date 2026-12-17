@@ -137,71 +137,6 @@ public sealed class PetWindow : Window {
             Send(new {action=action});
         }
     }
-    void StyleMenu(){
-        var menuStyle=new Style(typeof(ContextMenu));
-        menuStyle.Setters.Add(new Setter(Control.BackgroundProperty,Brushes.Transparent));
-        menuStyle.Setters.Add(new Setter(Control.BorderThicknessProperty,new Thickness(0)));
-        menuStyle.Setters.Add(new Setter(Control.PaddingProperty,new Thickness(6)));
-        menuStyle.Setters.Add(new Setter(Control.FontFamilyProperty,FontFamily));
-        var menuBorder=new FrameworkElementFactory(typeof(Border));
-        menuBorder.Name="menuBorder";
-        menuBorder.SetValue(Border.BackgroundProperty,Paint("#FCFEFC"));
-        menuBorder.SetValue(Border.BorderBrushProperty,Paint("#ABC6BE"));
-        menuBorder.SetValue(Border.BorderThicknessProperty,new Thickness(1));
-        menuBorder.SetValue(Border.CornerRadiusProperty,new CornerRadius(12));
-        menuBorder.SetValue(Border.PaddingProperty,new Thickness(4));
-        menuBorder.SetValue(Border.EffectProperty,new DropShadowEffect {Color=(Color)ColorConverter.ConvertFromString("#18443F"),BlurRadius=16,ShadowDepth=3,Opacity=0.22,Direction=270});
-        var scroller=new FrameworkElementFactory(typeof(ScrollViewer));
-        scroller.SetValue(ScrollViewer.CanContentScrollProperty,true);
-        scroller.SetValue(ScrollViewer.VerticalScrollBarVisibilityProperty,ScrollBarVisibility.Auto);
-        scroller.AppendChild(new FrameworkElementFactory(typeof(ItemsPresenter)));
-        menuBorder.AppendChild(scroller);
-        menuStyle.Setters.Add(new Setter(Control.TemplateProperty,new ControlTemplate(typeof(ContextMenu)){VisualTree=menuBorder}));
-        petMenu.Style=menuStyle;
-
-        var itemStyle=new Style(typeof(MenuItem));
-        itemStyle.Setters.Add(new Setter(Control.ForegroundProperty,Paint(Ink)));
-        itemStyle.Setters.Add(new Setter(Control.FontSizeProperty,13.0));
-        itemStyle.Setters.Add(new Setter(Control.PaddingProperty,new Thickness(8,5,12,5)));
-        itemStyle.Setters.Add(new Setter(FrameworkElement.MinHeightProperty,32.0));
-        itemStyle.Setters.Add(new Setter(FrameworkElement.MarginProperty,new Thickness(2,1,2,1)));
-        itemStyle.Setters.Add(new Setter(Control.BackgroundProperty,Brushes.Transparent));
-        itemStyle.Setters.Add(new Setter(Control.BorderThicknessProperty,new Thickness(0)));
-        var itemBorder=new FrameworkElementFactory(typeof(Border));
-        itemBorder.Name="itemBorder";
-        itemBorder.SetValue(Border.CornerRadiusProperty,new CornerRadius(7));
-        itemBorder.SetValue(Border.BackgroundProperty,Brushes.Transparent);
-        var row=new FrameworkElementFactory(typeof(StackPanel));
-        row.SetValue(StackPanel.OrientationProperty,Orientation.Horizontal);
-        var check=new FrameworkElementFactory(typeof(TextBlock));
-        check.Name="checkMark";check.SetValue(TextBlock.TextProperty,"✓");
-        check.SetValue(TextBlock.WidthProperty,22.0);check.SetValue(TextBlock.ForegroundProperty,Paint(Teal));
-        check.SetValue(TextBlock.FontWeightProperty,FontWeights.Bold);check.SetValue(TextBlock.VisibilityProperty,Visibility.Collapsed);
-        row.AppendChild(check);
-        var header=new FrameworkElementFactory(typeof(ContentPresenter));
-        header.SetValue(ContentPresenter.ContentSourceProperty,"Header");
-        header.SetValue(FrameworkElement.VerticalAlignmentProperty,VerticalAlignment.Center);
-        row.AppendChild(header);itemBorder.AppendChild(row);
-        var itemTemplate=new ControlTemplate(typeof(MenuItem)){VisualTree=itemBorder};
-        var hover=new Trigger {Property=MenuItem.IsHighlightedProperty,Value=true};
-        hover.Setters.Add(new Setter(Border.BackgroundProperty,Paint("#E7F2ED"),"itemBorder"));
-        itemTemplate.Triggers.Add(hover);
-        var checkedTrigger=new Trigger {Property=MenuItem.IsCheckedProperty,Value=true};
-        checkedTrigger.Setters.Add(new Setter(UIElement.VisibilityProperty,Visibility.Visible,"checkMark"));
-        itemTemplate.Triggers.Add(checkedTrigger);
-        var disabled=new Trigger {Property=UIElement.IsEnabledProperty,Value=false};
-        disabled.Setters.Add(new Setter(UIElement.OpacityProperty,0.42));itemTemplate.Triggers.Add(disabled);
-        itemStyle.Setters.Add(new Setter(Control.TemplateProperty,itemTemplate));
-        petMenu.Resources[typeof(MenuItem)]=itemStyle;
-
-        var separatorStyle=new Style(typeof(Separator));
-        separatorStyle.Setters.Add(new Setter(FrameworkElement.HeightProperty,1.0));
-        separatorStyle.Setters.Add(new Setter(FrameworkElement.MarginProperty,new Thickness(7,4,7,4)));
-        separatorStyle.Setters.Add(new Setter(Control.BackgroundProperty,Paint("#DCE8E2")));
-        separatorStyle.Setters.Add(new Setter(Control.TemplateProperty,new ControlTemplate(typeof(Separator)){
-            VisualTree=new FrameworkElementFactory(typeof(Border))}));
-        petMenu.Resources[typeof(Separator)]=separatorStyle;
-    }
     void MenuAction(string action,string title){
         var item=new MenuItem {Header=title};
         item.Click+=delegate {petMenu.IsOpen=false;Command(action);};
@@ -363,7 +298,7 @@ public sealed class PetWindow : Window {
         soloBadge.Child=soloCue;soloBadge.MinWidth=22;soloBadge.Height=22;
         soloBadge.Padding=new Thickness(6,1,6,2);
         soloBadge.CornerRadius=new CornerRadius(11);soloBadge.HorizontalAlignment=HorizontalAlignment.Right;
-        soloBadge.VerticalAlignment=VerticalAlignment.Top;soloBadge.Margin=new Thickness(0,4,2,0);
+        soloBadge.VerticalAlignment=VerticalAlignment.Top;soloBadge.Margin=new Thickness(0,0,14,0);
         soloBadge.IsHitTestVisible=false;soloPet.Children.Add(soloBadge);
         soloPet.LayoutTransform=new ScaleTransform(1.3,1.3);
         soloPet.ToolTip="米粒和西瓜 · 轻点摸头，按住拖动，右键切换角色";
@@ -411,7 +346,6 @@ public sealed class PetWindow : Window {
         MouseMove += Drag; MouseLeftButtonUp += Release;
         LostMouseCapture += delegate {pressed=-1;dragging=false;};
         MenuAction("toggleList","收起任务列表");
-        StyleMenu();
         MenuAction("previous","上一页");MenuAction("forward","下一页");
         MenuAction("resetPosition","回到右下角");
         petMenu.Items.Add(new Separator());
@@ -628,10 +562,10 @@ public sealed class PetWindow : Window {
             soloSummary.Measure(new Size(Double.PositiveInfinity,Double.PositiveInfinity));
             double summaryWidth=String.IsNullOrEmpty(update.summary)?0:soloSummary.DesiredSize.Width+2;
             double screenLimit=Math.Max(1,SystemParameters.WorkArea.Width-32);
-            double maximum=Math.Min(540,screenLimit),minimum=Math.Min(character=="both"?384:204,maximum);
+            double maximum=Math.Min(540,screenLimit),minimum=Math.Min(character=="both"?424:224,maximum);
             double requested=62+Math.Max(soloCount>0?titleWidth+appWidth+stateWidth:soloEmpty.DesiredSize.Width,summaryWidth);
             width=Math.Min(maximum,Math.Max(minimum,Math.Ceiling(requested)));
-            if(collapsed)width=Math.Min(character=="both"?416:216,screenLimit);
+            if(collapsed)width=Math.Min(character=="both"?440:232,screenLimit);
         }else width=Math.Max(local?380:update.demo?338:310,16+120*count);
         double bubbleHeight=update.solo?Math.Max(44,soloCount*31+14+(String.IsNullOrEmpty(update.summary)?0:25)):124;
         double footer=update.solo?(collapsed?0:26):38;
