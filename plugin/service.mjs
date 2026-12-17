@@ -17,6 +17,7 @@ const assets=new Map([
   ['icon.png',[new URL('./ui/icon.png',import.meta.url),'image/png']],
   ['cats.png',[new URL('../native/cats.png',import.meta.url),'image/png']],
 ]);
+const VERSION=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8').catch(()=>'{}')).version||'';
 const startupError='无法启动桌宠，请检查 Windows PowerShell、WPF 是否可用后重试。';
 const sandboxCsp=(local,uiOrigin)=>{
   const allowed=[local,local.replace('http://127.0.0.1','http://localhost')];
@@ -231,7 +232,11 @@ export async function createPetService(options={}){
         // could otherwise navigate here, inject its own script, read the key,
         // and call /api/open or /api/close.
         res.setHeader('content-security-policy',sandboxCsp(local,url.searchParams.get('uiOrigin')));
-        const html=(await readFile(new URL('./ui/index.html',import.meta.url),'utf8')).replace('__PET_KEY__',token);
+        const html=(await readFile(new URL('./ui/index.html',import.meta.url),'utf8'))
+          .replace('__PET_KEY__',token)
+          .replace(/0\.7\.\d+/g,VERSION)
+          .replace('href="style.css"','href="style.css?v='+VERSION+'"')
+          .replace('src="app.js"','src="app.js?v='+VERSION+'"');
         res.writeHead(200,{'content-type':'text/html; charset=utf-8'});return res.end(html);
       }
       const icon=url.pathname.slice(1).match(/^icons\/([a-z0-9-]+)\.png$/);
