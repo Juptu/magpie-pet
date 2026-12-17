@@ -9,6 +9,7 @@ import {watchMagpie} from '../magpie.mjs';
 import {createMergedSource,validPair} from './source.mjs';
 import {isCharacter,normalizeCharacter} from '../characters.mjs';
 import {spriteBuffer} from '../sprites.mjs';
+import {iconBuffer} from '../icons.mjs';
 
 const assets=new Map([
   ['app.js',[new URL('./ui/app.js',import.meta.url),'text/javascript; charset=utf-8']],
@@ -233,6 +234,8 @@ export async function createPetService(options={}){
         const html=(await readFile(new URL('./ui/index.html',import.meta.url),'utf8')).replace('__PET_KEY__',token);
         res.writeHead(200,{'content-type':'text/html; charset=utf-8'});return res.end(html);
       }
+      const icon=url.pathname.slice(1).match(/^icons\/([a-z0-9-]+)\.png$/);
+      if(icon&&iconBuffer(icon[1])){res.writeHead(200,{'content-type':'image/png'});return res.end(iconBuffer(icon[1]))}
       const sprite=url.pathname.slice(1).match(/^(mili|xigua)\.png$/);
       if(sprite){res.writeHead(200,{'content-type':'image/png'});return res.end(spriteBuffer(sprite[1]))}
       const asset=assets.get(url.pathname.slice(1));

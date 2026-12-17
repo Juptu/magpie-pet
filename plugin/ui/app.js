@@ -67,8 +67,18 @@ function draw(data){
   }
   $('gateway-count').textContent=data.counts?data.counts.gateway:'—';
   const gatewayClients=data.gatewayClients||[];
-  $('gateway-clients').textContent=gatewayClients.length
-    ?'已识别：'+gatewayClients.map(client=>`${client.label} ${client.count} 项`).join(' · '):'';
+  const chips=$('gateway-clients');chips.replaceChildren();
+  const colors={codex:'#10a37f',claude:'#d97757',cursor:'#6b7280',pi:'#7c5cd6',dsh:'#4d6bfe',gemini:'#4796e3',copilot:'#8957e5',windsurf:'#09b6a2',zed:'#084ccf',qwen:'#615ced',opencode:'#e67e22',openclaw:'#e5484d',trae:'#00b4a2',cline:'#5b8def',aider:'#c9a227'};
+  for(const client of gatewayClients){
+    const chip=document.createElement('span');chip.className='client-chip';
+    chip.style.background=colors[client.id]||'#5f7a72';
+    const img=document.createElement('img');img.alt='';img.src='icons/'+client.id+'.png';
+    img.onerror=()=>img.remove();chip.append(img);
+    const label=document.createElement('span');label.textContent=client.label;chip.append(label);
+    const count=document.createElement('b');count.textContent=client.count;chip.append(count);
+    chips.append(chip);
+  }
+  if(!gatewayClients.length)chips.textContent='近 30 分钟还没有识别到客户端请求。';
   hubEl.textContent=hubText[data.hub]||'等待读取';
   displayEl.textContent=data.counts?`真实任务 ${data.counts.live} 项 · 请求记录 ${data.counts.gateway} 项`
     :data.state==='stopped'?'桌宠关闭时暂停读取':'—';
