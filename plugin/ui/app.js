@@ -37,7 +37,11 @@ function syncControls(){
   pairFileEl.disabled=blocked;
   document.querySelector('.file-button').classList.toggle('disabled',pairFileEl.disabled);
 }
+const pageVersion=document.querySelector('.version')?.textContent.trim();
 function draw(data){
+  if(data.version&&pageVersion&&data.version!==pageVersion&&!sessionStorage.getItem('pet-reloaded-'+data.version)){
+    sessionStorage.setItem('pet-reloaded-'+data.version,'1');location.reload();return;
+  }
   latest=data;
   stateEl.textContent=stateText(characterNames[data.character]||'米粒')[data.state]||'正在连接…';
   for(const el of characterEls){

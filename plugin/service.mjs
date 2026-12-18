@@ -69,7 +69,7 @@ export async function createPetService(options={}){
 
   function status(){
     const report=source?.report?.();
-    return {state,summary:source?.summary()??'桌宠关闭时暂停读取',count:source?.rows().length??0,error,
+    return {version:VERSION,state,summary:source?.summary()??'桌宠关闭时暂停读取',count:source?.rows().length??0,error,
       autoStart:settings.autoStart,character:settings.character,titleMode:settings.titleMode,settingsError,...report};
   }
   async function saveSettings(){
