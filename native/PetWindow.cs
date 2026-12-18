@@ -161,7 +161,7 @@ public sealed class PetWindow : Window {
             miliRig.Root.RenderTransformOrigin=new Point(0.5,1);
             xiguaRig.Root.RenderTransformOrigin=new Point(0.5,1);
         }
-        soloPet.Width=character=="both"?308:160;
+        soloPet.Width=character=="both"?340:176;
         soloPet.ToolTip=CharacterName()+" · 轻点摸头，按住拖动，右键切换角色";
         foreach(var entry in characterMenu)entry.Value.IsChecked=entry.Key==character;
     }
@@ -562,10 +562,10 @@ public sealed class PetWindow : Window {
             soloSummary.Measure(new Size(Double.PositiveInfinity,Double.PositiveInfinity));
             double summaryWidth=String.IsNullOrEmpty(update.summary)?0:soloSummary.DesiredSize.Width+2;
             double screenLimit=Math.Max(1,SystemParameters.WorkArea.Width-32);
-            double maximum=Math.Min(540,screenLimit),minimum=Math.Min(character=="both"?424:224,maximum);
+            double maximum=Math.Min(540,screenLimit),minimum=Math.Min(character=="both"?464:244,maximum);
             double requested=62+Math.Max(soloCount>0?titleWidth+appWidth+stateWidth:soloEmpty.DesiredSize.Width,summaryWidth);
             width=Math.Min(maximum,Math.Max(minimum,Math.Ceiling(requested)));
-            if(collapsed)width=Math.Min(character=="both"?440:232,screenLimit);
+            if(collapsed)width=Math.Min(character=="both"?464:244,screenLimit);
         }else width=Math.Max(local?380:update.demo?338:310,16+120*count);
         double bubbleHeight=update.solo?Math.Max(44,soloCount*31+14+(String.IsNullOrEmpty(update.summary)?0:25)):124;
         double footer=update.solo?(collapsed?0:26):38;

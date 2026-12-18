@@ -30,16 +30,16 @@ public static class Pet2D {
     static Rig Build(string folder, string file, bool dog) {
         var rig = new Rig {Dog = dog, Pet = dog ? "xigua" : "mili"};
         rig.Lift = new TranslateTransform(0, 0);
-        rig.Squash = new ScaleTransform(1, 1, 80, 146);
-        rig.Tilt = new RotateTransform(0, 80, 146);
+        rig.Squash = new ScaleTransform(1, 1, 88, 146);
+        rig.Tilt = new RotateTransform(0, 88, 146);
         var transform = new TransformGroup();
         transform.Children.Add(rig.Squash);
         transform.Children.Add(rig.Tilt);
         transform.Children.Add(rig.Lift);
-        rig.Root = new Canvas {Width = 160, Height = 150, RenderTransform = transform};
+        rig.Root = new Canvas {Width = 176, Height = 150, RenderTransform = transform};
         var shadow = new Ellipse {Width = 96, Height = 11,
             Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#2E096D66"))};
-        Canvas.SetLeft(shadow, 32); Canvas.SetTop(shadow, 137);
+        Canvas.SetLeft(shadow, 40); Canvas.SetTop(shadow, 137);
         shadow.Effect = new BlurEffect {Radius = 5};
         rig.Root.Children.Add(shadow);
         foreach(string name in new[]{"idle","blink","working","waiting","happy","down","sleep","petted"}) {
@@ -61,9 +61,9 @@ public static class Pet2D {
             rig.Frames["idle"] = bitmap;
         }
         foreach(bool front in new[]{false,true}) {
-            var image = new Image {Source = rig.Frames["idle"], Width = 138, Height = 132,
+            var image = new Image {Source = rig.Frames["idle"], Width = 124, Height = 124,
                 Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Bottom};
-            Canvas.SetLeft(image, 11); Canvas.SetTop(image, 12);
+            Canvas.SetLeft(image, 26); Canvas.SetTop(image, 16);
             RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
             rig.Root.Children.Add(image);
             if(front) rig.Front = image; else rig.Back = image;
