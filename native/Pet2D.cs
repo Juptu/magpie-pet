@@ -86,6 +86,18 @@ public static class Pet2D {
         bool down = state == "failed" || state == "httpError" ||
             state == "stopped" || state == "unknown";
         bool shaky = state == "limited" || state == "interrupted";
+        string want = happy ? "petted" : working ? "working" : waiting ? "waiting" :
+            done ? "happy" : down ? "down" :
+            (tick + (rig.Dog ? 47 : 0)) % 83 < 4 ? "blink" : "idle";
+        if(want != rig.Frame && rig.Frames.ContainsKey(want)) {
+            rig.Back.Source = rig.Front.Source; rig.Back.Opacity = 1;
+            rig.Front.Source = rig.Frames[want]; rig.Front.Opacity = 0;
+            rig.Frame = want; rig.Fade = 0;
+        }
+        if(rig.Fade < 1) {
+            rig.Fade = Math.Min(1, rig.Fade + 0.18);
+            rig.Front.Opacity = rig.Fade; rig.Back.Opacity = 1 - rig.Fade;
+        }
         // Layered life: slow breathing, gentle sway, weight shifting,
         // and an occasional curious head tilt, all at different periods
         // so the motion never looks like a metronome.
