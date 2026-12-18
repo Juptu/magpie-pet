@@ -3,7 +3,7 @@ import {createInterface} from 'node:readline';
 import {join} from 'node:path';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {spriteBuffer,frames} from './sprites.mjs';
+import {spriteBuffer,frames as stateFrames} from './sprites.mjs';
 import {icons} from './icons.mjs';
 import {fileURLToPath} from 'node:url';
 import {createBoard} from './pets.mjs';
@@ -29,7 +29,7 @@ export function openDesktop({hub,frames,output,stepMs=4200,solo=false,character,
   mkdirSync(spriteDir,{recursive:true});
   for(const name of ['mili','xigua']){
     writeFileSync(join(spriteDir,name+'.png'),spriteBuffer(name));
-    for(const [state,data] of Object.entries(frames[name]))
+    for(const [state,data] of Object.entries(stateFrames[name]))
       writeFileSync(join(spriteDir,name+'-'+state+'.png'),Buffer.from(data,'base64'));
   }
   mkdirSync(join(spriteDir,'icons'),{recursive:true});
