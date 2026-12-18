@@ -1,6 +1,6 @@
 {
   "name": "magpie-desktop-pet",
-  "version": "0.7.9",
+  "version": "0.8.0",
   "description": "喜鹊桌宠：2D 白猫米粒与白色小狗西瓜可单选或双宠同框，识别喜鹊聚合的各个客户端，按紧急程度汇总真实任务状态与请求结果",
   "main": "plugin/index.mjs",
   "keywords": [

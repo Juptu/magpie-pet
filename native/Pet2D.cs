@@ -19,10 +19,16 @@ public static class Pet2D {
         public ScaleTransform Squash;
         public RotateTransform Tilt;
         public bool Dog;
+        public string Pet;
+        public string Frame = "idle";
+        public Image Front, Back;
+        public System.Collections.Generic.Dictionary<string,BitmapImage> Frames =
+            new System.Collections.Generic.Dictionary<string,BitmapImage>();
+        public double Fade = 1;
     }
 
     static Rig Build(string folder, string file, bool dog) {
-        var rig = new Rig {Dog = dog};
+        var rig = new Rig {Dog = dog, Pet = dog ? "xigua" : "mili"};
         rig.Lift = new TranslateTransform(0, 0);
         rig.Squash = new ScaleTransform(1, 1, 80, 146);
         rig.Tilt = new RotateTransform(0, 80, 146);
@@ -36,17 +42,33 @@ public static class Pet2D {
         Canvas.SetLeft(shadow, 32); Canvas.SetTop(shadow, 137);
         shadow.Effect = new BlurEffect {Radius = 5};
         rig.Root.Children.Add(shadow);
-        var bitmap = new BitmapImage();
-        bitmap.BeginInit();
-        bitmap.UriSource = new Uri(System.IO.Path.Combine(folder, file));
-        bitmap.CacheOption = BitmapCacheOption.OnLoad;
-        bitmap.EndInit();
-        bitmap.Freeze();
-        var image = new Image {Source = bitmap, Width = 138, Height = 132,
-            Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Bottom};
-        Canvas.SetLeft(image, 11); Canvas.SetTop(image, 12);
-        RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
-        rig.Root.Children.Add(image);
+        foreach(string name in new[]{"idle","blink","working","waiting","happy","down","sleep","petted"}) {
+            string path = System.IO.Path.Combine(folder, rig.Pet + "-" + name + ".png");
+            if(!System.IO.File.Exists(path)) continue;
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.UriSource = new Uri(path);
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.EndInit(); bitmap.Freeze();
+            rig.Frames[name] = bitmap;
+        }
+        if(rig.Frames.Count == 0) {
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.UriSource = new Uri(System.IO.Path.Combine(folder, file));
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.EndInit(); bitmap.Freeze();
+            rig.Frames["idle"] = bitmap;
+        }
+        foreach(bool front in new[]{false,true}) {
+            var image = new Image {Source = rig.Frames["idle"], Width = 138, Height = 132,
+                Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Bottom};
+            Canvas.SetLeft(image, 11); Canvas.SetTop(image, 12);
+            RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
+            rig.Root.Children.Add(image);
+            if(front) rig.Front = image; else rig.Back = image;
+        }
+        rig.Back.Opacity = 0;
         return rig;
     }
     public static Rig BuildMili(string folder) {return Build(folder, "mili.png", false);}

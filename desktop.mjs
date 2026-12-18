@@ -3,7 +3,7 @@ import {createInterface} from 'node:readline';
 import {join} from 'node:path';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {spriteBuffer} from './sprites.mjs';
+import {spriteBuffer,frames} from './sprites.mjs';
 import {icons} from './icons.mjs';
 import {fileURLToPath} from 'node:url';
 import {createBoard} from './pets.mjs';
@@ -27,7 +27,11 @@ export function openDesktop({hub,frames,output,stepMs=4200,solo=false,character,
   const shell=join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
   const spriteDir=join(process.env.LOCALAPPDATA||tmpdir(),'DesktopTaskPet','sprites');
   mkdirSync(spriteDir,{recursive:true});
-  for(const name of ['mili','xigua'])writeFileSync(join(spriteDir,name+'.png'),spriteBuffer(name));
+  for(const name of ['mili','xigua']){
+    writeFileSync(join(spriteDir,name+'.png'),spriteBuffer(name));
+    for(const [state,data] of Object.entries(frames[name]))
+      writeFileSync(join(spriteDir,name+'-'+state+'.png'),Buffer.from(data,'base64'));
+  }
   mkdirSync(join(spriteDir,'icons'),{recursive:true});
   for(const [name,data] of Object.entries(icons))
     writeFileSync(join(spriteDir,'icons',name+'.png'),Buffer.from(data,'base64'));
