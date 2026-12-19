@@ -95,7 +95,7 @@ public sealed class PetWindow : Window {
     readonly JavaScriptSerializer json = new JavaScriptSerializer();
     Frame frame;
     IntPtr handle;
-    int tick, pressed = -1;
+    int tick, pressed = -1, idleTicks;
     bool dragging, collapsed;
     Point start, origin;
 
@@ -418,9 +418,15 @@ public sealed class PetWindow : Window {
                 soloBadge.Visibility=soloCue.Text.Length>0&&!happy?Visibility.Visible:Visibility.Hidden;
                 string[] palette=status.ContainsKey(state)?status[state]:status["unknown"];
                 soloBadge.Background=Paint(palette[2]);soloCue.Foreground=Paint(palette[1]);
-                soloSleep.Visibility=state=="idle"&&!happy&&tick%240>150?Visibility.Visible:Visibility.Hidden;
-                Pet2D.Animate(miliRig,state,happy,tick,0);
-                Pet2D.Animate(xiguaRig,state,happy,tick,0.7);
+                // Idle sleep: after 2 quiet minutes 米粒 dozes off, 西瓜
+                // follows 20s later; any task state or a pet wakes them at
+                // once because idleTicks resets on the same tick.
+                if(i==0) idleTicks=state=="idle"&&!happy?idleTicks+1:0;
+                bool miliSleep=idleTicks>=2400, xiguaSleep=idleTicks>=2800;
+                soloSleep.Visibility=miliSleep?Visibility.Visible:Visibility.Hidden;
+                soloSleep.Opacity=0.45+0.55*(0.5+0.5*Math.Sin(tick*0.05));
+                Pet2D.Animate(miliRig,state,happy,miliSleep,tick,0);
+                Pet2D.Animate(xiguaRig,state,happy,xiguaSleep,tick,0.7);
                 // Breathing light only while a task is actually running;
                 // waiting, done and failed stay steady so they read as final.
                 for(int r=0;r<5;r++){

@@ -77,7 +77,7 @@ public static class Pet2D {
     // Whole-body jelly animation: airborne stretches tall, landing squashes
     // wide, idle wobbles and breathes, waiting tilts, failure droops,
     // completion and petting hop. 西瓜 bounces a little faster.
-    public static void Animate(Rig rig, string state, bool happy, int tick, double phase) {
+    public static void Animate(Rig rig, string state, bool happy, bool sleeping, int tick, double phase) {
         if(rig == null) return;
         double time = tick * 0.05 + phase;
         bool working = state == "running" || state == "retrying";
@@ -87,8 +87,9 @@ public static class Pet2D {
             state == "stopped" || state == "unknown";
         bool shaky = state == "limited" || state == "interrupted";
         string want = happy ? "petted" : working ? "working" : waiting ? "waiting" :
-            done ? "happy" : down ? "down" :
+            done ? "happy" : down ? "down" : sleeping ? "sleep" :
             (tick + (rig.Dog ? 47 : 0)) % 83 < 4 ? "blink" : "idle";
+        if(want == "sleep" && !rig.Frames.ContainsKey("sleep")) want = "idle";
         if(want != rig.Frame && rig.Frames.ContainsKey(want)) {
             rig.Back.Source = rig.Front.Source; rig.Back.Opacity = 1;
             rig.Front.Source = rig.Frames[want]; rig.Front.Opacity = 0;
@@ -124,6 +125,11 @@ public static class Pet2D {
                 squashY = 1 - Math.Sin((cycle - 0.62) / 0.18 * Math.PI) * 0.08; bounce = 0;
             }
             tilt = Math.Sin(time * 2.8) * 4;
+        } else if(sleeping) {
+            // Asleep: slow deep breathing only, no sway or curious tilts.
+            squashY = 1 + Math.Sin(time * 0.8) * 0.012;
+            tilt = Math.Sin(time * 0.8) * 0.8;
+            shift = 0;
         } else if(waiting) {
             tilt = 6 + Math.Sin(time * 1.3) * 2.5;
             bounce = Math.Max(0, Math.Sin(time * 2.6)) * 1.2;
