@@ -1,5 +1,6 @@
 import {readFile} from 'node:fs/promises';
 import bridge from '../bridge.cjs';
+import {normalizeClient,clientLabel} from '../clients.mjs';
 import {listen} from '../hub.mjs';
 import {watchMagpie} from '../magpie.mjs';
 
@@ -42,6 +43,23 @@ export async function createMergedSource({pairFile,usage=watchMagpie,listenHub=l
     const gatewayOnly=state==='listening';
     return [...liveRows(),...gatewayRows().filter(row=>!(gatewayOnly&&liveApps.includes(row.app)))];
   }
+  function taskClients(){
+    const online=hub?.online?.()??[];
+    const rank={question:0,approval:1,failed:2,httpError:2,running:3,retrying:3,completed:4,stopped:5,limited:6,interrupted:7,noResult:8,unknown:9,httpOk:10};
+    const clients=new Map();
+    for(const row of rows().slice().sort((a,b)=>(rank[a.state]??9)-(rank[b.state]??9)||(b.recentAt??0)-(a.recentAt??0))){
+      const client=normalizeClient(row.app);
+      if(!client)continue;
+      const current=clients.get(client.id)??{id:client.id,label:clientLabel(client.id,row.label||client.label),count:0,statuses:{},online:online.includes(client.id)};
+      const status=row.state||'unknown';
+      current.count++;
+      current.statuses[status]=(current.statuses[status]??0)+1;
+      clients.set(client.id,current);
+    }
+    for(const id of liveApps)if(online.includes(id)&&!clients.has(id))
+      clients.set(id,{id,label:clientLabel(id),count:0,statuses:{},online:true});
+    return [...clients.values()];
+  }
   function report(){
     const online=hub?.online?.()??[];
     const live=liveRows(),request=gatewayRows();
@@ -51,6 +69,7 @@ export async function createMergedSource({pairFile,usage=watchMagpie,listenHub=l
         online:online.includes(app),count:live.filter(row=>row.app===app).length
       }])),
       counts:{live:live.length,gateway:rows().length-live.length},
+      taskClients:taskClients(),
       gatewayClients:[...new Map(request.map(row=>[row.app,row.label||row.app])).entries()]
         .map(([app,label])=>({app,label,count:request.filter(row=>row.app===app).length})),
       reading:gateway?.summary?.()??''

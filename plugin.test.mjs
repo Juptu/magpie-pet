@@ -248,6 +248,11 @@ test('merged plugin receives signed snapshots, keeps gateway rows separate and f
   assert.deepEqual(source.rows().map(r=>r.state),['question','running','httpError']);
   const c=await client(service),report=await c.status();
   assert.deepEqual(report.clients,{pi:{online:true,count:1},dsh:{online:true,count:1}});
+  assert.deepEqual(report.taskClients,[
+    {id:'dsh',label:'DSH',count:1,statuses:{question:1},online:true},
+    {id:'codex',label:'Codex',count:1,statuses:{httpError:1},online:false},
+    {id:'pi',label:'PI',count:1,statuses:{running:1},online:true}
+  ]);
   assert.doesNotMatch(JSON.stringify(report),/secret|PrivateProject|gateway-id|[a-f0-9]{64}/);
   await links[0].close();assert.equal(source.rows().find(r=>r.app==='pi').state,'unknown');
   await view.stop();await service.stop();

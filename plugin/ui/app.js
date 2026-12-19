@@ -37,6 +37,25 @@ function syncControls(){
   pairFileEl.disabled=blocked;
   document.querySelector('.file-button').classList.toggle('disabled',pairFileEl.disabled);
 }
+const stateLabels={question:'等待回答',approval:'等待授权',failed:'失败',running:'运行中',retrying:'重试中',completed:'已完成',stopped:'已停止',unknown:'状态未知',limited:'请求限流',interrupted:'请求中断',noResult:'无结果',httpOk:'请求成功',httpError:'请求失败'};
+const stateOrder=['question','approval','failed','httpError','running','retrying','completed','stopped','limited','interrupted','noResult','unknown','httpOk'];
+function drawTaskClients(clients){
+  const list=$('task-clients');list.replaceChildren();
+  for(const client of clients){
+    const row=document.createElement('div');row.className='client';
+    const top=document.createElement('div');top.className='client-top';
+    const dot=document.createElement('span');dot.className='dot';dot.setAttribute('aria-hidden','true');
+    if(client.online)dot.classList.add('online');
+    const name=document.createElement('span');name.className='client-name';name.textContent=client.id==='pi'?'PI-Desktop':client.id==='dsh'?'DeepSeek Harness':client.label;
+    top.append(dot,name);
+    const detail=document.createElement('p');
+    const statuses=Object.entries(client.statuses||{}).sort(([a],[b])=>stateOrder.indexOf(a)-stateOrder.indexOf(b));
+    detail.textContent=statuses.length?statuses.map(([state,count])=>`${stateLabels[state]||state} · ${count}`).join('　')
+      :client.online?'已连接 · 暂无任务':'未连接 · 暂无任务';
+    row.append(top,detail);list.append(row);
+  }
+  if(!clients.length)list.textContent='目前没有可显示的客户端状态。';
+}
 const pageVersion=document.querySelector('.version')?.textContent.trim();
 function draw(data){
   if(data.version&&pageVersion&&data.version!==pageVersion&&!sessionStorage.getItem('pet-reloaded-'+data.version)){
@@ -63,12 +82,7 @@ function draw(data){
   autoLabel.textContent=data.autoStart?'已开启':'已关闭';
   settingsErrorEl.textContent=data.settingsError||'';
   settingsErrorEl.hidden=!data.settingsError;
-  for(const app of ['pi','dsh']){
-    const info=data.clients?.[app];
-    $(app+'-dot').classList.toggle('online',Boolean(info?.online));
-    $(app+'-state').textContent=info?.online?(info.count?`已连接 · ${info.count} 项任务`:'已连接 · 暂无任务')
-      :info?.count?`未连接 · ${info.count} 项状态未知`:'未连接 · 暂无任务';
-  }
+  drawTaskClients(data.taskClients||[]);
   $('gateway-count').textContent=data.counts?data.counts.gateway:'—';
   const gatewayClients=data.gatewayClients||[];
   const chips=$('gateway-clients');chips.replaceChildren();

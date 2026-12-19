@@ -58,22 +58,13 @@
   <div class="dashboard">
     <section class="card live-card" aria-labelledby="live-heading">
       <div class="card-head">
-        <div><p class="kicker">宿主告诉你</p><h2 id="live-heading">真实任务状态</h2></div>
+        <div><p class="kicker">气泡同步</p><h2 id="live-heading">客户端与任务状态</h2></div>
         <span class="pill">轮次进程</span>
       </div>
-      <div class="clients">
-        <div class="client" data-app="pi">
-          <div class="client-top"><span class="dot" id="pi-dot" aria-hidden="true"></span><span class="client-name">PI-Desktop</span></div>
-          <p id="pi-state">等待连接</p>
-        </div>
-        <div class="client" data-app="dsh">
-          <div class="client-top"><span class="dot" id="dsh-dot" aria-hidden="true"></span><span class="client-name">DeepSeek Harness</span></div>
-          <p id="dsh-state">等待连接</p>
-        </div>
-      </div>
-      <p class="card-note">只展示已安装并启用本机采集器的客户端。等待回答、等待授权会优先浮现在桌宠上方。</p>
-    </section>
+      <div id="task-clients" class="clients" aria-live="polite" aria-label="气泡中的客户端状态"></div>
+      <p class="card-note">与桌宠气泡同步显示当前可见客户端和状态。等待回答、等待授权优先；喜鹊请求结果会明确标为请求状态，不等同于整轮任务状态。</p>
 
+    </section>
     <section class="card gateway-card" aria-labelledby="gateway-heading">
       <div class="card-head">
         <div><p class="kicker">喜鹊告诉你</p><h2 id="gateway-heading">近期请求结果</h2></div>

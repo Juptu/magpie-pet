@@ -114,10 +114,10 @@ h2 { margin: 0; font-size: 20px; line-height: 1.35; letter-spacing: -.025em; fon
 .diagnostics-card { grid-column: 1; grid-row: 2; }
 .setting-card { grid-column: 2; grid-row: 2; background: var(--warm-card); }
 .clients { display: grid; gap: 10px; }
-.client { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 15px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--soft) 42%, var(--surface)); }
-.client-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.client-name { font-weight: 650; white-space: nowrap; }
-.client p { margin: 0; color: var(--muted); font-size: 12px; text-align: right; }
+ .client { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 13px 15px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--soft) 42%, var(--surface)); }
+ .client-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+ .client-name { font-weight: 650; white-space: nowrap; }
+ .client p { flex: 0 1 58%; max-width: 58%; margin: 0; color: var(--muted); font-size: 12px; text-align: right; overflow-wrap: anywhere; }
 .dot { width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--line); box-shadow: 0 0 0 4px color-mix(in srgb, var(--line) 45%, transparent); }
 .dot.online { background: #36a178; box-shadow: 0 0 0 4px rgba(54, 161, 120, .13); }
 .card-note { margin: 15px 0 0; color: var(--muted); font-size: 12px; line-height: 1.8; }
@@ -178,7 +178,7 @@ footer span:first-child { max-width: 47em; }
   .actions { margin-top: 16px; }
   .card { padding: 22px 19px; border-radius: 20px; }
   .client { display: block; padding: 12px 14px; }
-  .client p { margin-top: 4px; text-align: left; }
+  .client p { max-width: 100%; text-align: left; }
   .diagnostics { grid-template-columns: minmax(0, 1fr); }
   .diagnostics > div, .diagnostics > div:first-child { padding: 11px 0; }
   .diagnostics > div + div { border-left: 0; border-top: 1px solid var(--line); }
