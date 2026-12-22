@@ -205,3 +205,20 @@ test('a missing requested pose falls back to idle and httpOk does not celebrate'
   assert.equal(result.status,0,result.stderr);
   assert.deepEqual(result.stdout.trim().split(/\r?\n/),['down','idle','httpOk:idle:False','completed:happy:True','first-frame:True']);
 });
+
+test('pet rig does not add a standalone ground shadow',{
+  skip:process.platform!=='win32',timeout:30000
+},t=>{
+  const fixture=resourceFixture(t);
+  const pet2d=join(fixture.native,'Pet2D.cs');
+  const quote=value=>`'${value.replace(/'/g,"''")}'`;
+  const script=`$ErrorActionPreference='Stop';\nAdd-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase,System.Xaml;\n`+
+    `$source=[IO.File]::ReadAllText(${quote(pet2d)});\n`+
+    `$references=@([System.Windows.Window].Assembly.Location,[System.Windows.Media.Brushes].Assembly.Location,[System.Windows.Threading.Dispatcher].Assembly.Location,[System.Xaml.XamlReader].Assembly.Location,'System.dll','System.Core.dll');\n`+
+    `Add-Type -TypeDefinition $source -ReferencedAssemblies $references;\n$rig=[Pet2D]::BuildMili(${quote(fixture.spriteDir)}); Write-Output $rig.Root.Children.Count;`;
+  const result=spawnSync(fixture.shell,['-NoProfile','-NonInteractive','-STA','-Command',script],
+    {encoding:'utf8',timeout:25000,windowsHide:true});
+  assert.equal(result.error,undefined,'rig shadow fixture timed out');
+  assert.equal(result.status,0,result.stderr);
+  assert.equal(Number(result.stdout.trim()),2,'only the front/back pet images should be in the rig root');
+});

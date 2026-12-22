@@ -258,6 +258,9 @@ test('single cat collapses without stopping collection and its menu restores the
   assert.deepEqual(waiting.online,['pi']);
   const menu=await win.probe('menuOpen','openMenu');
   assert.equal(menu.menuOpen,true);
+  assert.equal(menu.menuStyled,true);
+  assert.equal(menu.menuHasShadow,true);
+  assert.equal(menu.menuFont,'Microsoft YaHei UI');
   assert.ok(menu.menuItems.includes('展开任务列表')&&menu.menuItems.includes('退出桌宠'));
   assert.ok(menu.menuItems.includes('角色：双宠同框（米粒+西瓜）'));
   assert.ok(menu.menuItems.includes('角色：西瓜（2D 小狗）'));

@@ -59,11 +59,6 @@ public static class Pet2D {
         transform.Children.Add(rig.Tilt);
         transform.Children.Add(rig.Lift);
         rig.Root = new Canvas {Width = 176, Height = 150, RenderTransform = transform};
-        var shadow = new Ellipse {Width = 96, Height = 11,
-            Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#2E096D66"))};
-        Canvas.SetLeft(shadow, 40); Canvas.SetTop(shadow, 137);
-        shadow.Effect = new BlurEffect {Radius = 5};
-        rig.Root.Children.Add(shadow);
         foreach(string name in new[]{"idle","blink","working","waiting","happy","down","sleep","petted"}) {
             string path = System.IO.Path.Combine(folder, rig.Pet + "-" + name + ".png");
             if(!System.IO.File.Exists(path)) continue;

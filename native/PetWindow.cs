@@ -113,6 +113,30 @@ public sealed class PetWindow : Window {
     static void Rows(Grid panel, params int[] heights) {
         foreach(int h in heights) panel.RowDefinitions.Add(new RowDefinition {Height=new GridLength(h)});
     }
+    static Style ModernMenuItemStyle() {
+        var style=new Style(typeof(MenuItem));
+        style.Setters.Add(new Setter(Control.ForegroundProperty,Paint("#183B36")));
+        style.Setters.Add(new Setter(Control.BackgroundProperty,Brushes.Transparent));
+        style.Setters.Add(new Setter(Control.FontFamilyProperty,new FontFamily("Microsoft YaHei UI")));
+        style.Setters.Add(new Setter(Control.FontSizeProperty,13.0));
+        style.Setters.Add(new Setter(Control.PaddingProperty,new Thickness(12,7,18,7)));
+        style.Setters.Add(new Setter(MenuItem.HorizontalContentAlignmentProperty,HorizontalAlignment.Left));
+        var hover=new Trigger {Property=MenuItem.IsHighlightedProperty,Value=true};
+        hover.Setters.Add(new Setter(Control.BackgroundProperty,Paint("#E5F3EE")));
+        hover.Setters.Add(new Setter(Control.ForegroundProperty,Paint("#0E7C6F")));
+        style.Triggers.Add(hover);
+        return style;
+    }
+    void StylePetMenu() {
+        petMenu.Background=Paint("#FBFEFC");
+        petMenu.BorderBrush=Paint("#AFCFC4");
+        petMenu.BorderThickness=new Thickness(1);
+        petMenu.Padding=new Thickness(6);
+        petMenu.FontFamily=new FontFamily("Microsoft YaHei UI");
+        petMenu.FontSize=13;
+        petMenu.HasDropShadow=true;
+        petMenu.Resources[typeof(MenuItem)]=ModernMenuItemStyle();
+    }
     void Tool(string action, string icon, string hint) {
         var button = new Button {Width=30, Height=30, Content=icon, FontFamily=new FontFamily("Segoe MDL2 Assets"),
             Foreground=Paint(Ink), FontSize=14, Cursor=Cursors.Hand, BorderThickness=new Thickness(0),
@@ -364,6 +388,7 @@ public sealed class PetWindow : Window {
         bar.MouseLeftButtonDown += delegate(object sender,MouseButtonEventArgs e){Press(e,-1);};
         MouseMove += Drag; MouseLeftButtonUp += Release;
         LostMouseCapture += delegate {pressed=-1;dragging=false;};
+        StylePetMenu();
         MenuAction("toggleList","收起任务列表");
         MenuAction("previous","上一页");MenuAction("forward","下一页");
         MenuAction("resetPosition","回到右下角");
@@ -760,6 +785,8 @@ public sealed class PetWindow : Window {
             page=frame.page,pages=frame.pages,bubbles=frame.solo?(collapsed?0:1):count,
             collapsed=collapsed,height=Height,petState=frame.slots.Length>0&&frame.slots[0]!=null?frame.slots[0].state:"idle",
             cue=soloCue.Text,menuOpen=petMenu.IsOpen,menuItems=menuTitles.ToArray(),
+            menuStyled=petMenu.Resources.Contains(typeof(MenuItem)),menuHasShadow=petMenu.HasDropShadow,
+            menuFont=petMenu.FontFamily==null?"":petMenu.FontFamily.Source,
             left=Left,bottom=Top+Height,workAreaLeft=workArea.Left,workAreaRight=workArea.Right,
             workAreaTop=workArea.Top,workAreaBottom=workArea.Bottom,bubbleWidth=frame.solo?soloBubble.ActualWidth:0,
             bubbleHeight=frame.solo?soloBubble.ActualHeight:0,
