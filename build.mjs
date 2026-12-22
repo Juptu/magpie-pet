@@ -4,6 +4,8 @@ import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
 
 export const root = fileURLToPath(new URL('.', import.meta.url));
+const packageVersion=JSON.parse(readFileSync(join(root,'package.json'),'utf8')).version;
+
 export const newKeys=()=>({pi:randomBytes(32).toString('hex'),dsh:randomBytes(32).toString('hex')});
 const files={pi:['main.js','adapter.cjs'],dsh:['index.js','adapter.mjs','package.json','icon.svg',
   'cordis.patch.yml','locale/zh.json','locale/en.json']};
@@ -18,6 +20,7 @@ export function build(target,keys,port,detail=false){
     writeFileSync(join(dest,'pairing.json'),JSON.stringify({key:keys[app],port,detail:app==='pi'&&detail}),{mode:0o600,flag:'wx'});
   }
   const manifest=JSON.parse(readFileSync(join(root,'pi','manifest.json'),'utf8'));
+  manifest.version=packageVersion;
   if(detail){
     manifest.permissions.push('desktop.control');
     manifest.description='本机桌宠测试版，查询后台任务、会话标题与等待状态。仅调用查询操作。';

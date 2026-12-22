@@ -234,7 +234,7 @@ export async function createPetService(options={}){
         res.setHeader('content-security-policy',sandboxCsp(local,url.searchParams.get('uiOrigin')));
         const html=(await readFile(new URL('./ui/index.html',import.meta.url),'utf8'))
           .replace('__PET_KEY__',token)
-          .replace(/0\.7\.\d+/g,VERSION)
+          .replace('__PET_VERSION__',VERSION)
           .replace('href="style.css"','href="style.css?v='+VERSION+'"')
           .replace('src="app.js"','src="app.js?v='+VERSION+'"');
         res.writeHead(200,{'content-type':'text/html; charset=utf-8'});return res.end(html);

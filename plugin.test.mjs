@@ -5,7 +5,7 @@ import {request as httpRequest} from 'node:http';
 import {spawn} from 'node:child_process';
 import {existsSync,mkdirSync,mkdtempDisposableSync,writeFileSync,readFileSync} from 'node:fs';
 import bridge from './bridge.cjs';
-import {newKeys} from './build.mjs';
+import {build,newKeys} from './build.mjs';
 import * as pluginService from './plugin/service.mjs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -357,7 +357,20 @@ test('Magpie page declares Mili icon and serves the same PNG to the browser',asy
   assert.match(html,/<link rel="icon" href="icon\.png" type="image\/png">/);
 });
 
+test('release version is injected into the page and generated PI bundle',async t=>{
+  const packageManifest=JSON.parse(readFileSync(new URL('./package.json',import.meta.url),'utf8'));
+  const service=await createPetService({...fixture(t),port:0});t.after(()=>service.close());
+  const html=await (await fetch(`http://127.0.0.1:${service.port}/`)).text();
+  assert.ok(html.includes(`<span class="version">${packageManifest.version}</span>`));
+  assert.doesNotMatch(html,/__PET_VERSION__|0\.8\.4/);
+  const target=mkdtempDisposableSync(join(tmpdir(),'pet-build-'));t.after(()=>target.remove());
+  const generated=build(target.path,newKeys(),48736);
+  assert.equal(generated.version,packageManifest.version);
+  assert.equal(JSON.parse(readFileSync(join(target.path,'pi','manifest.json'))).version,packageManifest.version);
+});
+
 test('character choice persists, switches the live window and survives autostart saves',async t=>{
+
   const paths=fixture(t);
   let openedWith,switchedTo;
   const options={...paths,port:0,platform:'win32',usage:stubUsage,
