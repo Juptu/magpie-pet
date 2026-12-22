@@ -21,9 +21,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24.2.0
+          node-version: 24.16.0
           registry-url: https://registry.npmjs.org
       - run: npm test
+      - run: npm install -g npm@11.13.0
       - name: Publish if this version is not on npm yet
         run: |
           VERSION=$(node -p "require('./package.json').version")

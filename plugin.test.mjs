@@ -402,7 +402,9 @@ test('character choice persists, switches the live window and survives autostart
   assert.equal(openedWith.character,'xigua');
   // Right-click switching in the native window reports back through onCharacter.
   openedWith.onCharacter('both');
-  await new Promise(resolve=>setTimeout(resolve,20));
+  const deadline=Date.now()+1000;
+  while(JSON.parse(readFileSync(paths.settingsFile)).character!=='both'&&Date.now()<deadline)
+    await new Promise(resolve=>setTimeout(resolve,10));
   assert.equal(service.status().character,'both');
   assert.deepEqual(JSON.parse(readFileSync(paths.settingsFile)),
     {autoStart:true,character:'both',titleMode:'session'});
