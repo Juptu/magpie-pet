@@ -22,9 +22,31 @@ public static class Pet2D {
         public string Pet;
         public string Frame = "idle";
         public Image Front, Back;
-        public System.Collections.Generic.Dictionary<string,BitmapImage> Frames =
-            new System.Collections.Generic.Dictionary<string,BitmapImage>();
+        public System.Collections.Generic.Dictionary<string,BitmapSource> Frames =
+            new System.Collections.Generic.Dictionary<string,BitmapSource>();
         public double Fade = 1;
+    }
+
+    static BitmapSource LoadBitmap(string path) {
+        var bitmap = new BitmapImage();
+        bitmap.BeginInit();
+        bitmap.UriSource = new Uri(path);
+        bitmap.CacheOption = BitmapCacheOption.OnLoad;
+        bitmap.EndInit(); bitmap.Freeze();
+        return bitmap;
+    }
+    static BitmapSource Placeholder() {
+        var visual = new DrawingVisual();
+        using(DrawingContext context = visual.RenderOpen()) {
+            var outline = new Pen(Brushes.LightGray, 2); outline.Freeze();
+            context.DrawEllipse(Brushes.White, outline, new Point(62, 62), 42, 44);
+            context.DrawEllipse(Brushes.DimGray, null, new Point(48, 60), 3, 4);
+            context.DrawEllipse(Brushes.DimGray, null, new Point(76, 60), 3, 4);
+            context.DrawEllipse(Brushes.LightPink, null, new Point(62, 70), 5, 4);
+        }
+        var bitmap = new RenderTargetBitmap(124, 124, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(visual); bitmap.Freeze();
+        return bitmap;
     }
 
     static Rig Build(string folder, string file, bool dog) {
@@ -45,20 +67,20 @@ public static class Pet2D {
         foreach(string name in new[]{"idle","blink","working","waiting","happy","down","sleep","petted"}) {
             string path = System.IO.Path.Combine(folder, rig.Pet + "-" + name + ".png");
             if(!System.IO.File.Exists(path)) continue;
-            var bitmap = new BitmapImage();
-            bitmap.BeginInit();
-            bitmap.UriSource = new Uri(path);
-            bitmap.CacheOption = BitmapCacheOption.OnLoad;
-            bitmap.EndInit(); bitmap.Freeze();
-            rig.Frames[name] = bitmap;
+            try { rig.Frames[name] = LoadBitmap(path); }
+            catch(Exception) { }
         }
-        if(rig.Frames.Count == 0) {
-            var bitmap = new BitmapImage();
-            bitmap.BeginInit();
-            bitmap.UriSource = new Uri(System.IO.Path.Combine(folder, file));
-            bitmap.CacheOption = BitmapCacheOption.OnLoad;
-            bitmap.EndInit(); bitmap.Freeze();
-            rig.Frames["idle"] = bitmap;
+        if(!rig.Frames.ContainsKey("idle")) {
+            BitmapSource idle = null;
+            try {
+                string path = System.IO.Path.Combine(folder, file);
+                if(System.IO.File.Exists(path)) idle = LoadBitmap(path);
+            } catch(Exception) { }
+            if(idle == null)
+                foreach(string name in new[]{"blink","working","waiting","happy","down","sleep","petted"})
+                    if(rig.Frames.TryGetValue(name, out idle)) break;
+            if(idle == null) idle = Placeholder();
+            rig.Frames["idle"] = idle;
         }
         foreach(bool front in new[]{false,true}) {
             var image = new Image {Source = rig.Frames["idle"], Width = 124, Height = 124,
@@ -82,15 +104,15 @@ public static class Pet2D {
         double time = tick * 0.05 + phase;
         bool working = state == "running" || state == "retrying";
         bool waiting = state == "question" || state == "approval";
-        bool done = state == "completed" || state == "httpOk";
+        bool done = state == "completed";
         bool down = state == "failed" || state == "httpError" ||
             state == "stopped" || state == "unknown";
         bool shaky = state == "limited" || state == "interrupted";
         string want = happy ? "petted" : working ? "working" : waiting ? "waiting" :
             done ? "happy" : down ? "down" : sleeping ? "sleep" :
             (tick + (rig.Dog ? 47 : 0)) % 83 < 4 ? "blink" : "idle";
-        if(want == "sleep" && !rig.Frames.ContainsKey("sleep")) want = "idle";
-        if(want != rig.Frame && rig.Frames.ContainsKey(want)) {
+        if(!rig.Frames.ContainsKey(want)) want = "idle";
+        if(want != rig.Frame) {
             rig.Back.Source = rig.Front.Source; rig.Back.Opacity = 1;
             rig.Front.Source = rig.Frames[want]; rig.Front.Opacity = 0;
             rig.Frame = want; rig.Fade = 0;

@@ -142,8 +142,10 @@ async function refresh(){
   }catch{disconnected()}
 }
 async function command(path){
+  if(isBusy()||busy.disconnected||!latest)return;
   busy.control=true;syncControls();
-  if(path==='api/open'&&latest?.state==='error')stateEl.textContent=`${petName()}准备再试一次…`;
+  stateEl.textContent=`正在${path==='api/open'?'打开':'关闭'}${petName()}…`;
+  errorEl.textContent='';errorEl.hidden=true;
   try{
     const {response,data}=await request(path,{method:'POST'});
     if(typeof data.state!=='string')throw Error('status');

@@ -71,7 +71,7 @@ test('WPF labels Magpie results separately from task completion and shows read f
   t.after(()=>win.stop());
   const first=await win.probe('local');
   assert.equal(first.mode,'本地喜鹊');
-  assert.deepEqual(first.states,['请求限流','请求成功','请求中断','陪伴中','陪伴中']);
+  assert.deepEqual(first.states,['请求限流','请求成功','请求中断','请求成功','陪伴中']);
   assert.match(first.tip,/HTTP 429/);
   assert.doesNotMatch(JSON.stringify(first),/PRIVATE/);
   input=sample+line('30','pi-desktop','PRIVATE_ID',200);
@@ -79,7 +79,7 @@ test('WPF labels Magpie results separately from task completion and shows read f
   assert.equal((await win.probe('recovery')).states[0],'请求成功');
   for(let i=0;i<4;i++)await win.probe('localLess'+i,'less');
   const narrow=await win.probe('localNarrow');
-  assert.ok(narrow.fits&&narrow.more===2);
+  assert.ok(narrow.fits&&narrow.more===3,JSON.stringify(narrow));
   input='broken';
   await hub.refresh();
   const failed=await win.probe('localError');

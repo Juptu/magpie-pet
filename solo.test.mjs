@@ -8,6 +8,14 @@ import {readPosition,writePosition} from './position.mjs';
 import {watchMagpie} from './magpie.mjs';
 import {createBubble,createTaskDismissals,soloDemo} from './solo.mjs';
 
+
+test('request success and task completion stay separate in the bubble summary',()=>{
+  const view=createBubble()([
+    {app:'pi',sessionId:'request',state:'httpOk'},
+    {app:'codex',sessionId:'task',state:'completed'}
+  ]);
+  assert.equal(view.summary,'2 个客户端 · 1 已完成 · 1 请求成功');
+});
 const now=Date.parse('2026-12-13T12:30:00Z');
 const header='time,agent,session,status\n';
 const line=(app,id,status,min=28)=>`2026-12-13T12:${min}:00Z,${app},${id},${status}\n`;
@@ -111,12 +119,13 @@ test('WPF row removal clears only the selected warning across refresh and pagina
   const second={...first,sessionId:'private-b',state:'question'};
   let rows=[first,second];
   const hub={rows:()=>rows,online:()=>['pi'],close:async()=>{}};
-  const win=openDesktop({hub,solo:true,output:process.env.PET_TEST_OUTPUT||temp.path});
+  const win=openDesktop({hub,solo:true,character:'mili',output:process.env.PET_TEST_OUTPUT||temp.path});
   t.after(()=>win.stop());
   const before=await win.probe('dismissBefore');
   assert.deepEqual(before.titles,['小店','小店']);
-  assert.equal(before.cue,'?');
-  await win.probe('dismissClick','dismiss2');
+  assert.deepEqual(before.states,['等待回答','已完成']);
+  assert.equal(before.cue,'1');
+  await win.probe('dismissClick','dismiss1');
   const after=await win.probe('dismissAfter');
   assert.deepEqual(after.states,['已完成']);
   assert.equal(after.cue,'✓');
@@ -136,13 +145,13 @@ test('WPF row removal clears only the selected warning across refresh and pagina
   await win.probe('dismissForward','forward');
   const lastPage=await win.probe('dismissPageTwo');
   assert.equal(lastPage.page,1);
-  assert.deepEqual(lastPage.states,['进行中']);
+  assert.deepEqual(lastPage.states,['已完成']);
   await win.probe('dismissPageLast','dismiss1');
   const back=await win.probe('dismissBack');
   assert.equal(back.page,0);
   assert.equal(back.pages,1);
   assert.equal(back.detail,'5 项');
-  assert.equal(back.petState,'completed');
+  assert.equal(back.petState,'running');
 });
 
 test('one WPF cat and a shared speech bubble show all three clients with accurate lights',{
@@ -151,14 +160,15 @@ test('one WPF cat and a shared speech bubble show all three clients with accurat
   const temp=mkdtempDisposableSync(join(tmpdir(),'solo-cat-'));
   t.after(()=>temp.remove());
   const frames=soloDemo();
-  const win=openDesktop({frames,solo:true,stepMs:60000,output:process.env.PET_TEST_OUTPUT||temp.path});
+  const win=openDesktop({frames,solo:true,character:'both',stepMs:60000,output:process.env.PET_TEST_OUTPUT||temp.path});
   t.after(()=>win.stop());
   const shot=await win.probe('solo');
   assert.equal(shot.count,1);
   assert.equal(shot.bubbles,1);
-  assert.ok(shot.width<=480,`pet window should stay compact, got ${shot.width} DIP`);
+  assert.ok(shot.width<=492,`pet window including the double-pet stage must stay within 492 DIP, got ${shot.width} DIP`);
+  assert.ok(shot.width>=464,'the double-pet stage must retain its minimum width');
   assert.ok(shot.fits&&shot.demo&&shot.noActivate&&shot.topmost);
-  assert.equal(shot.bubbleHeight,124);
+  assert.equal(shot.bubbleHeight,4*31+14+25);
   assert.ok(!shot.lessVisible&&!shot.moreVisible);
   assert.deepEqual(shot.apps,['Codex','Claude','Cursor','PI']);
   assert.deepEqual(shot.states,['出错','进行中','进行中','已完成']);
@@ -195,18 +205,23 @@ test('single-cat window width follows the longest visible project name and stays
   t.after(()=>temp.remove());
   let rows=[{app:'pi',sessionId:'id-short',project:'小店',state:'running'}];
   const hub={rows:()=>rows,online:()=>['pi'],close:async()=>{}};
-  const win=openDesktop({hub,solo:true,output:process.env.PET_TEST_OUTPUT||temp.path});
+  const win=openDesktop({hub,solo:true,character:'mili',output:process.env.PET_TEST_OUTPUT||temp.path});
   t.after(()=>win.stop());
   const short=await win.probe('shortProject');
   rows=[{app:'pi',sessionId:'id-long',project:'大型项目名称'.repeat(12),state:'running'}];
   const long=await win.probe('longProject');
   assert.ok(short.width<360,`a short project name should use a compact window, got ${short.width} DIP`);
   assert.ok(long.width>short.width,`a longer project name should widen the window (${short.width} -> ${long.width} DIP)`);
-  assert.ok(long.width<=460,`a long project name should respect the 460 DIP cap, got ${long.width} DIP`);
+  assert.ok(long.width<=492,`a long project name should respect the 492 DIP window cap, got ${long.width} DIP`);
+  assert.ok(long.bubbleWidth<=460,`the bubble must stay within 460 DIP, got ${long.bubbleWidth} DIP`);
   assert.ok(long.bubbleWidth>short.bubbleWidth);
   assert.ok(long.fits);
   assert.ok(long.left>=long.workAreaLeft);
   assert.ok(long.left+long.width<=long.workAreaRight);
+  assert.ok(long.bottom<=long.workAreaBottom&&long.bottom-long.height>=long.workAreaTop);
+  assert.ok(long.tip.includes('大型项目名称'.repeat(12)),'the full long title remains available in the tooltip');
+  assert.ok(long.tooltips?.some(text=>text.includes('大型项目名称'.repeat(12))),
+    'the actual WPF card tooltip must retain the full long title');
   rows=[{app:'pi',sessionId:'id-short',project:'小店',state:'running',recentAt:2},...rows];
   const mixed=await win.probe('mixedProjects');
   assert.equal(mixed.width,long.width,'the longest row must determine width even when it is not first');
@@ -228,25 +243,25 @@ test('single cat collapses without stopping collection and its menu restores the
   t.after(()=>temp.remove());
   let rows=[{app:'pi',sessionId:'fold-1',project:'小店',state:'running'}];
   const hub={rows:()=>rows,online:()=>['pi'],close:async()=>{}};
-  const win=openDesktop({hub,solo:true,output:process.env.PET_TEST_OUTPUT||temp.path});
+  const win=openDesktop({hub,solo:true,character:'mili',output:process.env.PET_TEST_OUTPUT||temp.path});
   t.after(()=>win.stop());
   const expanded=await win.probe('expanded');
   assert.ok(expanded.width<250,'short names should not leave a full-width control bar');
   const folded=await win.probe('folded','toggleList');
   assert.equal(folded.collapsed,true);
   assert.equal(folded.bubbles,0);
-  assert.ok(folded.width<=112&&folded.height<expanded.height);
+  assert.ok(folded.width<=244&&folded.height<expanded.height);
   rows=[{...rows[0],state:'approval'}];
   const waiting=await win.probe('foldedWait');
   assert.equal(waiting.petState,'approval');
-  assert.equal(waiting.cue,'?');
+  assert.equal(waiting.cue,'1');
   assert.deepEqual(waiting.online,['pi']);
   const menu=await win.probe('menuOpen','openMenu');
   assert.equal(menu.menuOpen,true);
   assert.ok(menu.menuItems.includes('展开任务列表')&&menu.menuItems.includes('退出桌宠'));
   assert.ok(menu.menuItems.includes('角色：双宠同框（米粒+西瓜）'));
   assert.ok(menu.menuItems.includes('角色：西瓜（2D 小狗）'));
-  assert.ok(menu.menuItems.includes('角色：米粒（经典 2D）'));
+  assert.ok(menu.menuItems.includes('角色：米粒（2D 白猫）'));
   await win.probe('menuToggle','menuToggleList');
   const restored=await win.probe('restored');
   assert.equal(restored.collapsed,false);
@@ -265,7 +280,7 @@ test('native window restores a saved position and reset-position persists across
   assert.ok(writePosition(file,{anchorX:500,bottom:400}));
   let rows=[];
   const hub={rows:()=>rows,online:()=>[],close:async()=>{}};
-  const win=openDesktop({hub,solo:true,output:temp.path,positionFile:file});
+  const win=openDesktop({hub,solo:true,character:'mili',output:temp.path,positionFile:file});
   t.after(()=>win.stop());
   const restored=await win.probe('positionRestored');
   assert.equal(restored.left,Math.max(restored.workAreaLeft,Math.min(500-restored.width/2,restored.workAreaRight-restored.width)));
@@ -278,7 +293,7 @@ test('native window restores a saved position and reset-position persists across
   const reset=await win.probe('positionReset','resetPosition');
   assert.deepEqual(readPosition(file),{anchorX:reset.left+reset.width/2,bottom:reset.bottom});
   await win.stop();
-  const next=openDesktop({hub,solo:true,output:temp.path,positionFile:file});
+  const next=openDesktop({hub,solo:true,character:'mili',output:temp.path,positionFile:file});
   t.after(()=>next.stop());
   const reopened=await next.probe('positionReopened');
   assert.equal(reopened.left,reset.left);
@@ -294,12 +309,13 @@ test('single cat keeps all rows reachable, clips only long titles and handles mi
   let rows=Array.from({length:7},(_,i)=>({app:'pi',sessionId:`id-${i}`,recentAt:7-i,
     project:i<5?'项目'+i+'一二三四五六七八九十'.repeat(4):'小店'+i,state:'running'}));
   const hub={rows:()=>rows,online:()=>['pi'],close:async()=>{}};
-  const win=openDesktop({hub,solo:true,output:process.env.PET_TEST_OUTPUT||temp.path});
+  const win=openDesktop({hub,solo:true,character:'mili',output:process.env.PET_TEST_OUTPUT||temp.path});
   t.after(()=>win.stop());
   const full=await win.probe('soloFull');
   assert.equal(full.titles.length,5);
-  assert.ok(full.width<=460,`five-row bubble should stay compact, got ${full.width} DIP`);
-  assert.equal(full.bubbleHeight,121);
+  assert.ok(full.width<=492,`five-row window should stay within 492 DIP, got ${full.width} DIP`);
+  assert.ok(full.bubbleWidth<=460,`five-row bubble must stay within 460 DIP, got ${full.bubbleWidth} DIP`);
+  assert.equal(full.bubbleHeight,5*31+14+25);
   assert.ok(full.lessVisible&&full.moreVisible);
   assert.ok(full.fits&&full.pages===2);
   await win.probe('soloPage','forward');
@@ -321,7 +337,7 @@ test('short names leave room for the count and controls with hundreds of session
     app,sessionId:`row-${i}`,project:'店',state:'running'
   })));
   const hub={rows:()=>rows,online:()=>['pi','dsh'],close:async()=>{}};
-  const win=openDesktop({hub,solo:true,output:process.env.PET_TEST_OUTPUT||temp.path});
+  const win=openDesktop({hub,solo:true,character:'mili',output:process.env.PET_TEST_OUTPUT||temp.path});
   t.after(()=>win.stop());
   for(let i=0;i<10;i++)await win.probe('manyStep','forward');
   const page=await win.probe('manySessions');
@@ -345,7 +361,7 @@ test('the WPF bubble separates loading, read failure and no records, and colors 
   t.after(()=>temp.remove());
   let rows=[],summary='读取中…';
   const hub={rows:()=>rows,online:()=>[],summary:()=>summary,close:async()=>{}};
-  const win=openDesktop({hub,solo:true,output:process.env.PET_TEST_OUTPUT||temp.path});
+  const win=openDesktop({hub,solo:true,character:'mili',output:process.env.PET_TEST_OUTPUT||temp.path});
   t.after(()=>win.stop());
   assert.equal((await win.probe('soloReading')).emptyMessage,'正在读取喜鹊…');
   summary='读取失败 · 自动重试';
@@ -364,9 +380,14 @@ test('the WPF bubble separates loading, read failure and no records, and colors 
   summary='近 30 分钟 · 21:00:00 更新';
   const states=await win.probe('soloHttpLights');
   assert.equal(states.petState,'httpError');
-  assert.equal(states.cue,'!');
-  assert.deepEqual(states.states,['请求成功','请求失败','请求限流','请求中断','结果未知']);
-  assert.deepEqual(states.lights,['#FF169865','#FFD64853','#FFF28A26','#FFF28A26','#FF88949B']);
+  assert.equal(states.cue,'1');
+  assert.deepEqual(states.states,['请求失败','请求限流','请求中断','结果未知','请求成功']);
+  assert.deepEqual(states.lights,['#FFD64853','#FFF28A26','#FFF28A26','#FF88949B','#FF169865']);
+  rows=[{app:'pi',sessionId:'single-http-ok',project:'一次请求',state:'httpOk'}];
+  const requestSuccess=await win.probe('soloHttpOk');
+  assert.equal(requestSuccess.states[0],'请求成功');
+  assert.equal(requestSuccess.cue,'','an HTTP success must not look like a completed task');
+  assert.equal(requestSuccess.petState,'httpOk');
   await win.stop();
 });
 

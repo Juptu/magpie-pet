@@ -149,6 +149,7 @@ public sealed class PetWindow : Window {
         if(next=="mili-2d")next="mili";
         if(next!="mili"&&next!="xigua"&&next!="both")return;
         character=next;
+        if(frame!=null)frame.character=next;
         ApplyCharacter();
         if(notify)Send(new {action="character",character=character});
         if(frame!=null)ShowFrame(frame,true);
@@ -306,6 +307,19 @@ public sealed class PetWindow : Window {
         ApplyCharacter();
     }
 
+    static BitmapSource AtlasPlaceholder() {
+        var visual = new DrawingVisual();
+        using(DrawingContext context = visual.RenderOpen()) {
+            var outline = new Pen(Brushes.LightGray, 4); outline.Freeze();
+            context.DrawRoundedRectangle(Brushes.White, outline, new Rect(36, 28, 128, 144), 42, 42);
+            context.DrawEllipse(Brushes.DimGray, null, new Point(78, 88), 6, 8);
+            context.DrawEllipse(Brushes.DimGray, null, new Point(122, 88), 6, 8);
+            context.DrawEllipse(Brushes.LightPink, null, new Point(100, 108), 9, 7);
+        }
+        var bitmap = new RenderTargetBitmap(200, 200, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(visual); bitmap.Freeze();
+        return bitmap;
+    }
     PetWindow(string sheet,string folder,string sprites) {
         evidence=folder;
         Title="喜鹊桌宠"; WindowStyle=WindowStyle.None; ResizeMode=ResizeMode.NoResize;
@@ -315,10 +329,15 @@ public sealed class PetWindow : Window {
         WindowStartupLocation=WindowStartupLocation.Manual;
         if(!String.IsNullOrEmpty(evidence)) Opacity=0;
         spriteDir=String.IsNullOrEmpty(sprites)?System.IO.Path.GetDirectoryName(sheet):sprites;
-        BitmapFrame atlas=BitmapFrame.Create(new Uri(sheet),BitmapCreateOptions.None,BitmapCacheOption.OnLoad);
-        for(int i=0;i<5;i++)for(int pose=0;pose<5;pose++) {
-            var tile = new CroppedBitmap(atlas,new Int32Rect(i*200,pose*200,200,200));
-            tile.Freeze(); art[i,pose]=tile;
+        try {
+            BitmapFrame atlas=BitmapFrame.Create(new Uri(sheet),BitmapCreateOptions.None,BitmapCacheOption.OnLoad);
+            for(int i=0;i<5;i++)for(int pose=0;pose<5;pose++) {
+                var tile = new CroppedBitmap(atlas,new Int32Rect(i*200,pose*200,200,200));
+                tile.Freeze(); art[i,pose]=tile;
+            }
+        } catch(Exception) {
+            BitmapSource placeholder=AtlasPlaceholder();
+            for(int i=0;i<5;i++)for(int pose=0;pose<5;pose++)art[i,pose]=placeholder;
         }
         Content=root; Height=194; Width=616;
         Rows(root,156,38);
@@ -407,14 +426,14 @@ public sealed class PetWindow : Window {
             bool happy=affection[i]>0;
             int pose=happy?1:walking?2+phase%2:phase==0?1:rest&&phase>12?4:0;
             if(frame.solo){
-                string state=slot==null?"idle":slot.state;
-                pose=happy?1:state=="completed"||state=="httpOk"?1:
+                string state=slot==null?"idle":(slot.state??"unknown");
+                pose=happy?1:state=="completed"?1:
                     state=="failed"||state=="httpError"||state=="stopped"?4:
                     walking?2+(phase<5?1:0):rest&&phase>12?4:phase<2?1:0;
                 soloHeart.Visibility=happy?Visibility.Visible:Visibility.Hidden;
                 int attention=frame==null?0:frame.attention;
                 soloCue.Text=attention>0?attention.ToString():
-                    state=="completed"||state=="httpOk"?"✓":walking?"…":"";
+                    state=="completed"?"✓":walking?"…":"";
                 soloBadge.Visibility=soloCue.Text.Length>0&&!happy?Visibility.Visible:Visibility.Hidden;
                 string[] palette=status.ContainsKey(state)?status[state]:status["unknown"];
                 soloBadge.Background=Paint(palette[2]);soloCue.Foreground=Paint(palette[1]);
@@ -443,7 +462,7 @@ public sealed class PetWindow : Window {
     }
     string SoloState(string state) {
         if(state=="completed")return "已完成";
-        if(state=="httpOk")return "已回复";
+        if(state=="httpOk")return "请求成功";
         if(state=="httpError")return "请求失败";
         if(state=="failed")return "出错";
         if(state=="running"||state=="retrying")return "进行中";
@@ -514,15 +533,25 @@ public sealed class PetWindow : Window {
             soloAppPills[i].Background=Paint(clientStyle[0]);
             string iconFile=clientStyle.Length>2&&clientStyle[2].Length>0?
                 System.IO.Path.Combine(spriteDir,"icons",clientStyle[2]+".png"):"";
+            bool iconLoaded=false;
             if(iconFile.Length>0&&File.Exists(iconFile)){
                 if(soloAppIcons[i].Tag as string!=iconFile){
-                    var bitmap=new BitmapImage();bitmap.BeginInit();
-                    bitmap.UriSource=new Uri(iconFile);bitmap.CacheOption=BitmapCacheOption.OnLoad;
-                    bitmap.EndInit();bitmap.Freeze();
-                    soloAppIcons[i].Source=bitmap;soloAppIcons[i].Tag=iconFile;
+                    try {
+                        var bitmap=new BitmapImage();bitmap.BeginInit();
+                        bitmap.UriSource=new Uri(iconFile);bitmap.CacheOption=BitmapCacheOption.OnLoad;
+                        bitmap.EndInit();bitmap.Freeze();
+                        soloAppIcons[i].Source=bitmap;soloAppIcons[i].Tag=iconFile;
+                    } catch(Exception) {
+                        soloAppIcons[i].Source=null;soloAppIcons[i].Tag=iconFile;
+                    }
                 }
-                soloAppIcons[i].Visibility=Visibility.Visible;
-            }else{
+                iconLoaded=soloAppIcons[i].Source!=null;
+            }
+            if(iconLoaded)soloAppIcons[i].Visibility=Visibility.Visible;
+            else{
+                if(iconFile.Length==0||!File.Exists(iconFile)){
+                    soloAppIcons[i].Source=null;soloAppIcons[i].Tag=null;
+                }
                 soloAppIcons[i].Visibility=Visibility.Collapsed;
                 soloApps[i].Text=clientStyle[1]+" "+soloApps[i].Text;
             }
@@ -532,9 +561,10 @@ public sealed class PetWindow : Window {
             soloAccents[i].Background=Paint(soloLightColors[i]);
             bool waiting=state=="question"||state=="approval";
             bool failed=state=="failed"||state=="httpError";
-            bool done=state=="completed"||state=="httpOk";
-            soloCards[i].Background=Paint(waiting?"#FFF3D6":failed?"#FDE8EA":done?"#E4F4EC":"#F2F6F4");
-            soloStatePills[i].Background=Paint(waiting?"#FFE3A3":failed?"#F9C6CC":done?"#BFE6D2":"#E3ECE8");
+            bool done=state=="completed";
+            bool requestSuccess=state=="httpOk";
+            soloCards[i].Background=Paint(waiting?"#FFF3D6":failed?"#FDE8EA":done?"#E4F4EC":requestSuccess?"#EFF8F5":"#F2F6F4");
+            soloStatePills[i].Background=Paint(waiting?"#FFE3A3":failed?"#F9C6CC":done?"#BFE6D2":requestSuccess?"#D5EEE4":"#E3ECE8");
             card.ToolTip=soloApps[i].Text+" · "+soloTitles[i].Text+" · "+soloStates[i].Text;
         }
     }
@@ -568,7 +598,7 @@ public sealed class PetWindow : Window {
             soloSummary.Measure(new Size(Double.PositiveInfinity,Double.PositiveInfinity));
             double summaryWidth=String.IsNullOrEmpty(update.summary)?0:soloSummary.DesiredSize.Width+2;
             double screenLimit=Math.Max(1,SystemParameters.WorkArea.Width-32);
-            double maximum=Math.Min(540,screenLimit),minimum=Math.Min(character=="both"?464:244,maximum);
+            double maximum=Math.Min(492,screenLimit),minimum=Math.Min(character=="both"?464:244,maximum);
             double requested=62+Math.Max(soloCount>0?titleWidth+appWidth+stateWidth:soloEmpty.DesiredSize.Width,summaryWidth);
             width=Math.Min(maximum,Math.Max(minimum,Math.Ceiling(requested)));
             if(collapsed)width=Math.Min(character=="both"?464:244,screenLimit);
@@ -633,7 +663,7 @@ public sealed class PetWindow : Window {
         buttons["exit"].Visibility=frame.solo?Visibility.Collapsed:Visibility.Visible;
         foreach(Button button in buttons.Values){button.Width=button.Height=frame.solo?24:30;}
         if(frame.solo&&!collapsed){
-            double limit=Math.Min(460,Math.Max(1,SystemParameters.WorkArea.Width-32));
+            double limit=Math.Min(492,Math.Max(1,SystemParameters.WorkArea.Width-32));
             for(int attempt=0;attempt<3;attempt++){
                 root.UpdateLayout();
                 summary.Measure(new Size(Double.PositiveInfinity,Double.PositiveInfinity));
@@ -652,7 +682,8 @@ public sealed class PetWindow : Window {
             FrameworkElement column=(FrameworkElement)cats.Children[i];
             column.Visibility=i<count?Visibility.Visible:Visibility.Collapsed;
             if(i>=count)continue;
-            Slot slot=frame.slots[i]; string[] palette=status[slot==null?"idle":slot.state];
+            Slot slot=frame.slots[i]; string state=slot==null?"idle":(slot.state??"unknown");
+            string[] palette=status.ContainsKey(state)?status[state]:status["unknown"];
             apps[i].Text=slot==null?"":SoloApp(slot.app);
             apps[i].Visibility=slot==null?Visibility.Collapsed:Visibility.Visible;
             captions[i].Text=palette[0];captions[i].Foreground=lights[i].Fill=Paint(palette[1]);
@@ -708,13 +739,14 @@ public sealed class PetWindow : Window {
         int count=frame.slots.Length;
         int visible=frame.solo?(collapsed?0:(frame.soloLines??new SoloLine[0]).Length):count;
         var states=new string[visible]; var sources=new string[visible];
-        var titles=new string[visible];var colors=new string[visible];
+        var titles=new string[visible];var colors=new string[visible];var tooltips=new string[visible];
         bool fits=frame.solo?(collapsed||summary.DesiredSize.Width+controls.DesiredSize.Width<=bar.ActualWidth&&
                 soloBubble.ActualWidth<=Width-16&&soloBubble.ActualHeight<=soloPanel.RowDefinitions[0].ActualHeight):
             summary.DesiredSize.Width+controls.DesiredSize.Width<=Width-16&&cats.DesiredSize.Width<=Width;
         for(int i=0;i<visible;i++) {
             if(frame.solo){states[i]=soloStates[i].Text;sources[i]=soloApps[i].Text;
-                titles[i]=soloTitles[i].Text;colors[i]=soloLightColors[i];}
+                titles[i]=soloTitles[i].Text;colors[i]=soloLightColors[i];
+                tooltips[i]=soloCards[i].ToolTip as string??"";}
             else {states[i]=captions[i].Text;sources[i]=apps[i].Text;
                 fits &= bubbles[i].DesiredSize.Width<=120 && bubbles[i].ActualHeight<=32;}
         }
@@ -724,7 +756,7 @@ public sealed class PetWindow : Window {
         foreach(object item in petMenu.Items){var menu=item as MenuItem;if(menu!=null)menuTitles.Add((string)menu.Header);}
         Send(new {probe=frame.probe,handle=handle.ToInt64(),topmost=Topmost,transparent=AllowsTransparency,
             noActivate=(style&NoActivate)!=0,toolWindow=(style&ToolWindow)!=0,taskbar=ShowInTaskbar,
-            states=states,apps=sources,titles=titles,lights=colors,online=frame.online,more=frame.more,
+            states=states,apps=sources,titles=titles,lights=colors,tooltips=tooltips,online=frame.online,more=frame.more,
             page=frame.page,pages=frame.pages,bubbles=frame.solo?(collapsed?0:1):count,
             collapsed=collapsed,height=Height,petState=frame.slots.Length>0&&frame.slots[0]!=null?frame.slots[0].state:"idle",
             cue=soloCue.Text,menuOpen=petMenu.IsOpen,menuItems=menuTitles.ToArray(),

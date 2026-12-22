@@ -1,15 +1,59 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempDisposableSync,readFileSync} from 'node:fs';
+import {mkdtempDisposableSync,copyFileSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {once} from 'node:events';
 import {connect} from 'node:net';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {openDesktop} from './desktop.mjs';
 import {listen} from './hub.mjs';
 import {newKeys} from './build.mjs';
 import {runDemo} from './demo.mjs';
 import bridge from './bridge.cjs';
+import {sprites,frames as spriteFrames} from './sprites.mjs';
+import {icons} from './icons.mjs';
+
+const nativeSource=process.env.PET_TEST_NATIVE_SOURCE||fileURLToPath(new URL('./native/',import.meta.url));
+
+function resourceFixture(t,{badAtlas=false,missingAtlas=false,badSprites=false,missingSprites=false,
+  missingIdle=false,mainSprite=false,badIcon=false,missingIcon=false}={}){
+  const temp=mkdtempDisposableSync(join(tmpdir(),'pet-resource-'));
+  t.after(()=>temp.remove());
+  const native=join(temp.path,'native'),spriteDir=join(temp.path,'sprites'),iconDir=join(spriteDir,'icons');
+  const output=join(temp.path,'output');
+  mkdirSync(native,{recursive:true});mkdirSync(iconDir,{recursive:true});mkdirSync(output,{recursive:true});
+  for(const file of ['start.ps1','PetWindow.cs','Pet2D.cs'])
+    copyFileSync(join(nativeSource,file),join(native,file));
+  const atlas=join(native,'cats.png');
+  if(badAtlas)writeFileSync(atlas,Buffer.from('broken atlas'));
+  else if(!missingAtlas)copyFileSync(new URL('./native/cats.png',import.meta.url),atlas);
+  for(const pet of ['mili','xigua']){
+    if(missingSprites)continue;
+    if(badSprites)writeFileSync(join(spriteDir,pet+'.png'),Buffer.from('broken sprite'));
+    else if(!missingIdle||mainSprite)writeFileSync(join(spriteDir,pet+'.png'),Buffer.from(sprites[pet],'base64'));
+    for(const [state,data] of Object.entries(spriteFrames[pet])){
+      if(missingIdle&&state==='idle')continue;
+      writeFileSync(join(spriteDir,pet+'-'+state+'.png'),badSprites?Buffer.from('broken frame'):Buffer.from(data,'base64'));
+    }
+  }
+  if(badIcon)writeFileSync(join(iconDir,'codex.png'),Buffer.from('broken icon'));
+  else if(!missingIcon)writeFileSync(join(iconDir,'codex.png'),Buffer.from(icons.codex,'base64'));
+  const shell=join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
+  return {temp,spriteDir,output,native,shell};
+}
+
+function runNativeFixture(fixture,frames){
+  const args=['-NoProfile','-NonInteractive','-STA','-File',join(fixture.native,'start.ps1'),'-Evidence',fixture.output];
+  return spawnSync(fixture.shell,args,{input:frames.map(frame=>JSON.stringify(frame)).join('\n')+'\n',
+    encoding:'utf8',timeout:30000,windowsHide:true,
+    env:{...process.env,MAGPIE_PET_SPRITES:fixture.spriteDir}});
+}
+
+const nativeFrame=(overrides={})=>({slots:[{app:'pi',state:'running',title:'任务',project:'项目'}],
+  soloLines:[],placement:null,online:['pi'],demo:false,paused:false,solo:true,more:0,step:1,total:1,
+  page:0,pages:1,totalRows:0,attention:0,waiting:0,working:0,probe:'resourceProbe',...overrides});
 
 const native={skip:process.platform!=='win32',timeout:35000};
 function evidence(t){
@@ -97,4 +141,67 @@ test('unexpected WPF failure releases the active hub',native,async t=>{
   const window=openDesktop({hub,output:join(evidence(t),'missing-directory')});
   await Promise.all([assert.rejects(window.done),assert.rejects(window.probe('error'))]);
   await released(hub.port);
+});
+
+test('native assets fail closed to placeholders and unknown states stay safe',{
+  skip:process.platform!=='win32',timeout:120000
+},async t=>{
+  for(const options of [{missingIdle:true},{missingIdle:true,mainSprite:true},{missingSprites:true},{badSprites:true},
+    {missingAtlas:true},{badAtlas:true},{missingIcon:true},{badIcon:true}]){
+    await t.test(JSON.stringify(options),t=>{
+      const fixture=resourceFixture(t,options);
+      const healthy=nativeFrame({soloLines:[{app:'codex',label:'Codex',state:'running',title:'任务',dismissId:'1'}],
+        attention:0,working:1});
+      const result=runNativeFixture(fixture,[healthy]);
+      assert.equal(result.error,undefined,`fixture ${JSON.stringify(options)} timed out`);
+      assert.equal(result.status,0,`fixture ${JSON.stringify(options)} failed: ${result.stderr}`);
+      const probe=result.stdout.split(/\r?\n/).filter(Boolean).map(line=>JSON.parse(line))
+        .find(message=>message.probe==='resourceProbe');
+      assert.ok(probe,`fixture ${JSON.stringify(options)} did not answer its probe`);
+      assert.equal(probe.states[0],'进行中');
+      assert.ok(readFileSync(join(fixture.output,'resourceProbe.png')).length>5000);
+    });
+  }
+  for(const state of ['new-state',null]){
+    await t.test(`unknown state ${String(state)} has a safe palette`,t=>{
+      const fixture=resourceFixture(t);
+      const unknown=runNativeFixture(fixture,[nativeFrame({
+        slots:[{app:'pi',state,title:'任务',project:'项目'}],
+        soloLines:[{app:'codex',label:'Codex',state,title:'任务',dismissId:'1'}]
+      })]);
+      assert.equal(unknown.error,undefined,'unknown-state fixture timed out');
+      assert.equal(unknown.status,0,`unknown state crashed native window: ${unknown.stderr}`);
+      const probe=unknown.stdout.split(/\r?\n/).filter(Boolean).map(line=>JSON.parse(line))
+        .find(message=>message.probe==='resourceProbe');
+      assert.equal(probe.states[0],'状态未知');
+    });
+  }
+});
+
+test('a missing requested pose falls back to idle and httpOk does not celebrate',{
+  skip:process.platform!=='win32',timeout:30000
+},t=>{
+  const temp=mkdtempDisposableSync(join(tmpdir(),'pet-pose-fallback-'));
+  t.after(()=>temp.remove());
+  const sprites=join(temp.path,'sprites');mkdirSync(sprites,{recursive:true});
+  writeFileSync(join(sprites,'mili-idle.png'),Buffer.from(spriteFrames.mili.idle,'base64'));
+  writeFileSync(join(sprites,'mili-down.png'),Buffer.from(spriteFrames.mili.down,'base64'));
+  writeFileSync(join(sprites,'mili-happy.png'),Buffer.from(spriteFrames.mili.happy,'base64'));
+  const firstFrame=join(temp.path,'first-frame');mkdirSync(firstFrame,{recursive:true});
+  writeFileSync(join(firstFrame,'mili-down.png'),Buffer.from(spriteFrames.mili.down,'base64'));
+  const pet2d=join(fileURLToPath(new URL('.',import.meta.url)),'native','Pet2D.cs');
+  const quote=value=>`'${value.replace(/'/g,"''")}'`;
+  const script=`$ErrorActionPreference='Stop';\nAdd-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase,System.Xaml;\n$source=[IO.File]::ReadAllText(${quote(pet2d)});\n`+
+    `$references=@([System.Windows.Window].Assembly.Location,[System.Windows.Media.Brushes].Assembly.Location,[System.Windows.Threading.Dispatcher].Assembly.Location,[System.Xaml.XamlReader].Assembly.Location,'System.dll','System.Core.dll');\n`+
+    `Add-Type -TypeDefinition $source -ReferencedAssemblies $references;\n$rig=[Pet2D]::BuildMili(${quote(sprites)});\n`+
+    `[Pet2D]::Animate($rig,'failed',$false,$false,1,0); Write-Output $rig.Frame;\n`+
+    `[Pet2D]::Animate($rig,'running',$false,$false,2,0); Write-Output $rig.Frame;\n`+
+    `[Pet2D]::Animate($rig,'httpOk',$false,$false,10,0); Write-Output ('httpOk:'+$rig.Frame+':'+($rig.Lift.Y -lt -1));\n`+
+    `[Pet2D]::Animate($rig,'completed',$false,$false,10,0); Write-Output ('completed:'+$rig.Frame+':'+($rig.Lift.Y -lt -1));\n$fallback=[Pet2D]::BuildMili(${quote(firstFrame)}); Write-Output ('first-frame:'+([Object]::ReferenceEquals($fallback.Frames['idle'],$fallback.Frames['down'])));`;
+  const shell=join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
+  const result=spawnSync(shell,['-NoProfile','-NonInteractive','-STA','-Command',script],
+    {encoding:'utf8',timeout:25000,windowsHide:true});
+  assert.equal(result.error,undefined,'pose fallback fixture timed out');
+  assert.equal(result.status,0,result.stderr);
+  assert.deepEqual(result.stdout.trim().split(/\r?\n/),['down','idle','httpOk:idle:False','completed:happy:True','first-frame:True']);
 });

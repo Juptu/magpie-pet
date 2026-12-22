@@ -394,3 +394,162 @@ test('character choice persists, switches the live window and survives autostart
   assert.deepEqual(JSON.parse(readFileSync(paths.settingsFile)),
     {autoStart:true,character:'both',titleMode:'session'});
 });
+
+import {runInNewContext} from 'node:vm';
+
+class PanelTestElement {
+  constructor(){
+    this.listeners=new Map();this.attributes={};this.dataset={};this.style={};
+    this.hidden=false;this.disabled=false;this.value='';this.files=[];
+    this.children=[];this._text='';this.classList={
+      values:new Set(),
+      add:(...names)=>names.forEach(name=>this.classList.values.add(name)),
+      remove:(...names)=>names.forEach(name=>this.classList.values.delete(name)),
+      contains:name=>this.classList.values.has(name),
+      toggle:(name,force)=>{
+        const enabled=force===undefined?!this.classList.values.has(name):Boolean(force);
+        if(enabled)this.classList.values.add(name);else this.classList.values.delete(name);
+        return enabled;
+      }
+    };
+  }
+  addEventListener(type,callback){
+    const callbacks=this.listeners.get(type)||[];callbacks.push(callback);this.listeners.set(type,callbacks);
+  }
+  click(){for(const callback of this.listeners.get('click')||[])callback({target:this})}
+  setAttribute(name,value){this.attributes[name]=String(value)}
+  append(...nodes){this.children.push(...nodes)}
+  replaceChildren(...nodes){this.children=[...nodes];this._text=''}
+  set textContent(value){this._text=String(value);this.children=[]}
+  get textContent(){return this._text}
+}
+
+function createPanelHarness(){
+  const ids=['state','summary','error','open','close','autostart','auto-label','hub-state',
+    'display-count','reading','diagnostic-note','settings-error','pair-file','pair-message',
+    'task-clients','gateway-count','gateway-clients'];
+  const elements=Object.fromEntries(ids.map(id=>[id,new PanelTestElement()]));
+  const characters=['mili','xigua','both'].map(character=>{
+    const el=new PanelTestElement();el.dataset.character=character;return el;
+  });
+  const titles=['session','turn'].map(title=>{
+    const el=new PanelTestElement();el.dataset.title=title;return el;
+  });
+  const preview={mili:new PanelTestElement(),xigua:new PanelTestElement()};
+  const catWrap=new PanelTestElement(),fileButton=new PanelTestElement(),version=new PanelTestElement();
+  const calls=[];
+  let interval;
+  const document={
+    documentElement:{dataset:{}},
+    getElementById:id=>elements[id],
+    querySelector(selector){
+      if(selector==='meta[name="pet-key"]')return {content:'panel-test-key'};
+      if(selector==='.pet-mili')return preview.mili;
+      if(selector==='.pet-xigua')return preview.xigua;
+      if(selector==='.cat-wrap')return catWrap;
+      if(selector==='.file-button')return fileButton;
+      if(selector==='.version')return version;
+      return null;
+    },
+    querySelectorAll(selector){
+      if(selector==='.character-option:not(.title-option)')return characters;
+      if(selector==='.title-option')return titles;
+      if(selector==='.pet')return [];
+      return [];
+    },
+    createElement:()=>new PanelTestElement()
+  };
+  const context={
+    document,location:{search:'',reload(){}},URLSearchParams,sessionStorage:{getItem(){return null},setItem(){}},
+    fetch:(path,options={})=>{
+      const pending=Promise.withResolvers();
+      const call={path,options,...pending};calls.push(call);return pending.promise;
+    },
+    setInterval:(callback,delay)=>{interval={callback,delay};return 1},
+    setTimeout,clearTimeout,Math
+  };
+  const source=readFileSync(new URL('./plugin/ui/app.js',import.meta.url),'utf8');
+  runInNewContext(source,context,{filename:'plugin/ui/app.js'});
+  return {elements,characters,titles,calls,get interval(){return interval}};
+}
+
+function panelStatus(overrides={}){
+  return {state:'stopped',character:'mili',titleMode:'session',summary:'initial service status',
+    count:0,counts:{live:0,gateway:0},taskClients:[],gatewayClients:[],clients:{},...overrides};
+}
+function resolvePanelCall(call,data,status=200){
+  call.resolve({ok:status>=200&&status<300,json:async()=>data});
+}
+const flushPanel=async()=>{await new Promise(resolve=>setImmediate(resolve));await new Promise(resolve=>setImmediate(resolve))};
+
+test('panel commands show immediate open/close progress and prevent duplicate POSTs until service status returns',async()=>{
+  const panel=createPanelHarness();
+  resolvePanelCall(panel.calls[0],panelStatus());await flushPanel();
+  const stoppedText=panel.elements.state.textContent;
+  panel.elements.open.click();
+  assert.equal(panel.calls.length,2);
+  assert.equal(panel.calls[1].path,'api/open');
+  assert.equal(panel.calls[1].options.method,'POST');
+  const openingText=panel.elements.state.textContent;
+  assert.match(openingText,/\u6b63\u5728\u6253\u5f00/);
+  assert.notEqual(openingText,stoppedText);
+  assert.equal(panel.elements.open.disabled,true);
+  panel.elements.open.click();
+  assert.equal(panel.calls.length,2,'duplicate open during a pending request must not POST again');
+  resolvePanelCall(panel.calls[1],panelStatus({state:'starting',summary:'service acknowledged startup'}));
+  await flushPanel();
+  assert.equal(panel.elements.summary.textContent,'service acknowledged startup');
+  assert.notEqual(panel.elements.state.textContent,openingText,'the pending label must be replaced by returned service state');
+
+  panel.elements.close.click();
+  assert.equal(panel.calls.length,3);
+  assert.equal(panel.calls[2].path,'api/close');
+  assert.equal(panel.calls[2].options.method,'POST');
+  const closingText=panel.elements.state.textContent;
+  assert.match(closingText,/\u6b63\u5728\u5173\u95ed/);
+  panel.elements.close.click();
+  assert.equal(panel.calls.length,3,'duplicate close during a pending request must not POST again');
+  resolvePanelCall(panel.calls[2],panelStatus({state:'stopped',summary:'service acknowledged shutdown'}));
+  await flushPanel();
+  assert.equal(panel.elements.summary.textContent,'service acknowledged shutdown');
+  assert.equal(panel.elements.state.textContent,stoppedText);
+  assert.equal(panel.elements.open.disabled,false);
+  assert.equal(panel.elements.close.disabled,true);
+});
+
+test('panel keeps a safe startup error and permits a later open retry',async()=>{
+  const panel=createPanelHarness();
+  resolvePanelCall(panel.calls[0],panelStatus());await flushPanel();
+  panel.elements.open.click();
+  resolvePanelCall(panel.calls[1],panelStatus({state:'error',error:'safe startup failure',summary:'startup failed'}),503);
+  await flushPanel();
+  assert.equal(panel.elements.error.textContent,'safe startup failure');
+  assert.equal(panel.elements.error.hidden,false);
+  assert.equal(panel.elements.open.disabled,false);
+  assert.equal(panel.elements.close.disabled,true);
+  panel.elements.open.click();
+  assert.equal(panel.calls.length,3);
+  assert.equal(panel.calls[2].path,'api/open');
+  assert.match(panel.elements.state.textContent,/正在打开/);
+  assert.equal(panel.elements.error.hidden,true,'a new retry must not leave the old failure visible');
+  resolvePanelCall(panel.calls[2],panelStatus({state:'running',error:'',summary:'service confirmed running'}));
+  await flushPanel();
+  assert.equal(panel.elements.summary.textContent,'service confirmed running');
+  assert.equal(panel.elements.error.hidden,true);
+});
+
+test('panel stays disconnected until its two-second background refresh succeeds, then accepts commands',async()=>{
+  const panel=createPanelHarness();
+  assert.equal(panel.calls[0].path,'api/status');
+  assert.equal(panel.interval.delay,2000);
+  panel.calls[0].reject(Error('offline'));await flushPanel();
+  assert.equal(panel.elements.open.disabled,true);
+  panel.interval.callback();
+  assert.equal(panel.calls.length,2);
+  assert.equal(panel.calls[1].path,'api/status');
+  resolvePanelCall(panel.calls[1],panelStatus());await flushPanel();
+  assert.equal(panel.elements.open.disabled,false);
+  panel.elements.open.click();
+  assert.equal(panel.calls.length,3);
+  assert.equal(panel.calls[2].path,'api/open');
+});

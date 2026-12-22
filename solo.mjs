@@ -49,12 +49,14 @@ export function createBubble(){
     const waiting=count(['question','approval']);
     const failed=count(['failed','httpError']);
     const working=count(['running','retrying']);
-    const done=count(['completed','httpOk']);
+    const completed=count(['completed']);
+    const httpOk=count(['httpOk']);
     const parts=[];
     if(waiting)parts.push(`${waiting} 等你`);
     if(failed)parts.push(`${failed} 失败`);
     if(working)parts.push(`${working} 运行中`);
-    if(done)parts.push(`${done} 已完成`);
+    if(completed)parts.push(`${completed} 已完成`);
+    if(httpOk)parts.push(`${httpOk} 请求成功`);
     const clientCount=new Set(all.map(row=>row.app)).size;
     const summary=all.length?`${clientCount} 个客户端 · ${parts.join(' · ')||'暂无动态'}`:'';
     return {lines:visible,page:current,pages,state,summary,
