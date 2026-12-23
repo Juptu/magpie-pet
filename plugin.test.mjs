@@ -568,3 +568,15 @@ test('panel stays disconnected until its two-second background refresh succeeds,
   assert.equal(panel.calls.length,3);
   assert.equal(panel.calls[2].path,'api/open');
 });
+
+test('panel does not overlap slow background status refreshes',async()=>{
+  const panel=createPanelHarness();
+  assert.equal(panel.calls.length,1);
+  panel.interval.callback();
+  assert.equal(panel.calls.length,1,'a second poll must wait while the first status request is pending');
+  resolvePanelCall(panel.calls[0],panelStatus());await flushPanel();
+  panel.interval.callback();
+  assert.equal(panel.calls.length,2);
+  resolvePanelCall(panel.calls[1],panelStatus({state:'running'}));await flushPanel();
+  assert.match(panel.elements.state.textContent,/已在桌面陪伴/);
+});

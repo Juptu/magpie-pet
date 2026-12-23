@@ -13,6 +13,7 @@ const previewEls={mili:document.querySelector('.pet-mili'),
 const characterNames={mili:'米粒',xigua:'西瓜',both:'米粒和西瓜'};
 const busy={control:false,setting:false,pair:false,disconnected:false};
 let latest;
+let refreshing=false;
 
 const stateText=name=>({stopped:`${name}正在休息`,starting:`${name}准备出门…`,
   running:`${name}已在桌面陪伴你`,error:'桌宠未能启动'});
@@ -134,12 +135,13 @@ async function request(path,options={}){
   return {response,data};
 }
 async function refresh(){
-  if(isBusy())return;
+  if(isBusy()||refreshing)return;
+  refreshing=true;
   try{
     const {response,data}=await request('api/status');
     if(!response.ok||typeof data.state!=='string')throw Error('status');
     busy.disconnected=false;draw(data);
-  }catch{disconnected()}
+  }catch{disconnected()}finally{refreshing=false}
 }
 async function command(path){
   if(isBusy()||busy.disconnected||!latest)return;
